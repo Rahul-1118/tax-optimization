@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, abort, current_app, jsonify, render_template
+from flask import Blueprint, abort, current_app, jsonify, render_template, send_from_directory
+from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 
 main_bp = Blueprint("main", __name__)
+
+
+@main_bp.route("/favicon.ico", methods=["GET"])
+def favicon():
+    """Serve the geometric SVG brand mark cleanly so /favicon.ico never 404/500s."""
+    images_dir = Path(current_app.static_folder or "") / "images"
+    return send_from_directory(images_dir, "logo-mark.svg", mimetype="image/svg+xml")
 
 
 @main_bp.route("/", methods=["GET"])

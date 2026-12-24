@@ -299,3 +299,186 @@ class OllamaProvider:
                 error_code="bad_response",
                 error_message="The AI stream was interrupted unexpectedly.",
             )
+
+
+class OpenAICompatibleProvider:
+    """Zero-dependency REST adapter for Groq and OpenAI-compatible APIs.
+
+    Never hardcodes credentials. Fails safely with ``api_key_missing`` when no
+    environment API key is configured. Uses stdlib ``urllib.request``.
+    """
+
+    def __init__(
+        self,
+        *,
+        provider_name: str,
+        base_url: str,
+        model: str,
+        api_key: str,
+        timeout_seconds: int = 60,
+    ) -> None:
+        self.provider_name = provider_name
+        self.base_url = base_url.rstrip("/")
+        self.model = model.strip()
+        self.api_key = api_key.strip()
+        self.timeout_seconds = max(1, int(timeout_seconds))
+
+    def check_health(self) -> ProviderHealth:
+        if not self.api_key:
+            return ProviderHealth(
+                available=False,
+                model_ready=False,
+                error_code="api_key_missing",
+                message=(
+                    f"{self.provider_name} API key is not configured. "
+                    f"Set the corresponding environment variable or switch AI_PROVIDER=ollama."
+                ),
+            )
+        if not self.model:
+            return ProviderHealth(
+                available=False,
+                model_ready=False,
+                error_code="model_missing",
+                message=f"{self.provider_name} model name is not configured.",
+            )
+        return ProviderHealth(
+            available=True,
+            model_ready=True,
+            error_code=None,
+            message=f"{self.provider_name} provider configured ({self.model}).",
+        )
+
+    def _build_request(self, messages: list[dict[str, str]], *, stream: bool) -> urllib.request.Request:
+        url = f"{self.base_url}/chat/completions"
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": messages,
+                "temperature": 0.25,
+                "stream": stream,
+            }
+        ).encode("utf-8")
+        return urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}",
+            },
+            method="POST",
+        )
+
+    def generate_reply(self, messages: list[dict[str, str]]) -> ProviderResponse:
+        health = self.check_health()
+        if not health.model_ready:
+            return ProviderResponse(
+                ok=False,
+                model=self.model,
+                error_code=health.error_code or "unavailable",
+                error_message=health.message,
+            )
+        req = self._build_request(messages, stream=False)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        except urllib.error.HTTPError as exc:
+            return ProviderResponse(
+                ok=False,
+                model=self.model,
+                error_code=f"http_{exc.code}",
+                error_message=f"{self.provider_name} returned HTTP {exc.code}. Check key, quota, and model.",
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return ProviderResponse(
+                ok=False,
+                model=self.model,
+                error_code="unavailable",
+                error_message=f"Could not reach {self.provider_name}. Falling back to verified FY 2025–26 info.",
+            )
+
+        choices = payload.get("choices") or []
+        msg = choices[0].get("message") if choices and isinstance(choices[0], dict) else {}
+        content = msg.get("content", "") if isinstance(msg, dict) else ""
+        if not isinstance(content, str) or not content.strip():
+            return ProviderResponse(
+                ok=False,
+                model=self.model,
+                error_code="bad_response",
+                error_message=f"{self.provider_name} returned an empty response.",
+            )
+        return ProviderResponse(ok=True, text=content.strip(), model=self.model)
+
+    def stream_reply(self, messages: list[dict[str, str]]) -> Iterator[StreamChunk]:
+        health = self.check_health()
+        if not health.model_ready:
+            yield StreamChunk(
+                done=True,
+                model=self.model,
+                error_code=health.error_code or "unavailable",
+                error_message=health.message,
+            )
+            return
+
+        req = self._build_request(messages, stream=True)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                for raw_line in resp:
+                    line = raw_line.decode("utf-8", errors="replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        yield StreamChunk(done=True, model=self.model)
+                        return
+                    try:
+                        chunk = json.loads(data_str)
+                    except ValueError:
+                        continue
+                    choices = chunk.get("choices") or []
+                    delta_obj = choices[0].get("delta") if choices and isinstance(choices[0], dict) else {}
+                    delta = str(delta_obj.get("content", "")) if isinstance(delta_obj, dict) else ""
+                    if delta:
+                        yield StreamChunk(delta=delta, done=False, model=self.model)
+                yield StreamChunk(done=True, model=self.model)
+        except urllib.error.HTTPError as exc:
+            yield StreamChunk(
+                done=True,
+                model=self.model,
+                error_code=f"http_{exc.code}",
+                error_message=f"{self.provider_name} returned HTTP {exc.code}.",
+            )
+        except (urllib.error.URLError, TimeoutError, OSError):
+            yield StreamChunk(
+                done=True,
+                model=self.model,
+                error_code="unavailable",
+                error_message=f"{self.provider_name} stream was interrupted.",
+            )
+
+
+def build_provider_from_config(config: dict[str, object]) -> AIProvider:
+    """Resolve the active AI provider (default: local ``ollama``)."""
+    name = str(config.get("AI_PROVIDER", "ollama")).strip().lower()
+    timeout = int(config.get("OLLAMA_TIMEOUT_SECONDS", 60))  # type: ignore[arg-type]
+
+    if name == "groq":
+        return OpenAICompatibleProvider(
+            provider_name="Groq",
+            base_url=str(config.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1")),
+            model=str(config.get("GROQ_MODEL", "llama-3.3-70b-versatile")),
+            api_key=str(config.get("GROQ_API_KEY", "")),
+            timeout_seconds=timeout,
+        )
+    if name == "openai":
+        return OpenAICompatibleProvider(
+            provider_name="OpenAI",
+            base_url=str(config.get("OPENAI_BASE_URL", "https://api.openai.com/v1")),
+            model=str(config.get("OPENAI_MODEL", "gpt-4o-mini")),
+            api_key=str(config.get("OPENAI_API_KEY", "")),
+            timeout_seconds=timeout,
+        )
+    return OllamaProvider(
+        base_url=str(config.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")),
+        model=str(config.get("OLLAMA_MODEL", "llama3.2")),
+        timeout_seconds=timeout,
+    )

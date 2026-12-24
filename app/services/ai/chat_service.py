@@ -21,7 +21,7 @@ from app.models.user import User
 from app.services.ai.context_manager import build_managed_context
 from app.services.ai.knowledge_service import KnowledgeEntry, retrieve_relevant_knowledge
 from app.services.ai.prompt_builder import build_chat_messages
-from app.services.ai.provider import AIProvider, OllamaProvider
+from app.services.ai.provider import AIProvider, OllamaProvider, build_provider_from_config
 from app.services.ai.safety import (
     EDUCATIONAL_DISCLAIMER,
     detect_prompt_injection,
@@ -45,12 +45,8 @@ class ChatServiceError(Exception):
 
 
 def get_default_provider() -> AIProvider:
-    """Instantiate the configured local Ollama provider from Flask app config."""
-    return OllamaProvider(
-        base_url=str(current_app.config.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")),
-        model=str(current_app.config.get("OLLAMA_MODEL", "llama3.2")),
-        timeout_seconds=int(current_app.config.get("OLLAMA_TIMEOUT_SECONDS", 60)),
-    )
+    """Instantiate the configured AI provider (``ollama`` default, ``groq``, ``openai``)."""
+    return build_provider_from_config(current_app.config)
 
 
 def list_user_conversations(user_id: int, search_query: str = "") -> list[ChatConversation]:

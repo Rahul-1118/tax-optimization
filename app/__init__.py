@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
+import tempfile
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Mapping, Type
@@ -52,22 +54,26 @@ def _configure_logging(app: Flask) -> None:
         app.logger.addHandler(stream_handler)
 
     if app.config.get("LOG_TO_FILE") and not app.testing:
-        log_file = Path(app.instance_path) / "app.log"
-        already_attached = any(
-            isinstance(h, RotatingFileHandler)
-            and Path(h.baseFilename).resolve() == log_file.resolve()
-            for h in app.logger.handlers
-        )
-        if not already_attached:
-            file_handler = RotatingFileHandler(
-                log_file,
-                maxBytes=1_048_576,  # 1 MiB
-                backupCount=3,
-                encoding="utf-8",
+        try:
+            log_file = Path(app.instance_path) / "app.log"
+            already_attached = any(
+                isinstance(h, RotatingFileHandler)
+                and Path(h.baseFilename).resolve() == log_file.resolve()
+                for h in app.logger.handlers
             )
-            file_handler.setLevel(log_level)
-            file_handler.setFormatter(formatter)
-            app.logger.addHandler(file_handler)
+            if not already_attached:
+                file_handler = RotatingFileHandler(
+                    log_file,
+                    maxBytes=1_048_576,  # 1 MiB
+                    backupCount=3,
+                    encoding="utf-8",
+                )
+                file_handler.setLevel(log_level)
+                file_handler.setFormatter(formatter)
+                app.logger.addHandler(file_handler)
+        except OSError:
+            # Read-only container/serverless filesystem — continue logging to stdout.
+            pass
 
 
 def _register_error_handlers(app: Flask) -> None:
@@ -131,14 +137,32 @@ def _register_security_headers(app: Flask) -> None:
         return response
 
 
+def _is_serverless_env() -> bool:
+    """Detect read-only serverless platforms (e.g. Vercel, AWS Lambda)."""
+    return bool(
+        os.environ.get("VERCEL")
+        or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    )
+
+
 def _validate_security_config(app: Flask) -> None:
     """Ensure mandatory security configuration is present outside dev/testing."""
     env_name = app.config.get("ENV_NAME")
     secret_key = app.config.get("SECRET_KEY")
     if env_name in {"production", "staging"} and not secret_key:
-        raise RuntimeError(
-            f"SECRET_KEY environment variable must be set when running in {env_name}."
-        )
+        if _is_serverless_env():
+            # Prevent 500 crash on initial serverless deploy before env vars are set.
+            # Log clearly so operator configures a persistent SECRET_KEY in dashboard.
+            app.config["SECRET_KEY"] = secrets.token_hex(32)
+            app.logger.warning(
+                "SECRET_KEY is not set in serverless environment; using ephemeral key. "
+                "Set SECRET_KEY in platform environment variables for persistent sessions."
+            )
+            secret_key = app.config["SECRET_KEY"]
+        else:
+            raise RuntimeError(
+                f"SECRET_KEY environment variable must be set when running in {env_name}."
+            )
     if env_name in {"production", "staging"} and secret_key in {
         "replace-with-a-secure-random-hex-string",
         "change-me",
@@ -194,11 +218,31 @@ def create_app(
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Guarantee the instance directory exists for SQLite and logs.
-    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    # Serverless deployments (e.g. Vercel) have a read-only project directory;
+    # route instance storage, SQLite fallback, and PDF reports to writable /tmp.
+    is_serverless = _is_serverless_env()
+    if is_serverless:
+        tmp_instance = Path(tempfile.gettempdir()) / "tax_planner_instance"
+        tmp_instance.mkdir(parents=True, exist_ok=True)
+        app.instance_path = str(tmp_instance)
+        app.config["LOG_TO_FILE"] = False
+        if not app.config.get("REPORTS_DIR"):
+            tmp_reports = tmp_instance / "reports"
+            tmp_reports.mkdir(parents=True, exist_ok=True)
+            app.config["REPORTS_DIR"] = str(tmp_reports)
+        if not app.config.get("TRUST_PROXY_COUNT"):
+            app.config["TRUST_PROXY_COUNT"] = 1
+    else:
+        try:
+            Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+        except OSError:
+            tmp_instance = Path(tempfile.gettempdir()) / "tax_planner_instance"
+            tmp_instance.mkdir(parents=True, exist_ok=True)
+            app.instance_path = str(tmp_instance)
+            app.config["LOG_TO_FILE"] = False
 
     # If using the default relative SQLite path and no override was given,
-    # bind explicitly to Flask's resolved instance_path.
+    # bind explicitly to Flask's resolved (writable) instance_path.
     if (
         config_overrides is None
         and app.config.get("ENV_NAME") != "testing"

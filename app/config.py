@@ -78,17 +78,41 @@ class BaseConfig:
         os.environ.get("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "300")
     )
 
-    # Password reset email delivery is safely disabled until SMTP is configured.
+    # Password reset email delivery (safely disabled unless SMTP_HOST is configured)
     PASSWORD_RESET_EMAIL_ENABLED: bool = _parse_bool(
         os.environ.get("PASSWORD_RESET_EMAIL_ENABLED"), default=False
     )
+    SMTP_HOST: str = os.environ.get("SMTP_HOST", "").strip()
+    SMTP_PORT: int = int(os.environ.get("SMTP_PORT", "587"))
+    SMTP_USERNAME: str = os.environ.get("SMTP_USERNAME", "").strip()
+    SMTP_PASSWORD: str = os.environ.get("SMTP_PASSWORD", "")
+    SMTP_USE_TLS: bool = _parse_bool(os.environ.get("SMTP_USE_TLS"), default=True)
+    SMTP_FROM_EMAIL: str = os.environ.get("SMTP_FROM_EMAIL", "").strip()
 
-    # AI Tax Assistant (Ollama local LLM configuration)
+    # Optional Redis URL for shared multi-worker rate limiting
+    REDIS_URL: str = os.environ.get("REDIS_URL", "").strip()
+
+    # Optional Document Scanner OCR backend (Tesseract executable / pytesseract)
+    TESSERACT_CMD: str = os.environ.get("TESSERACT_CMD", "").strip()
+    UPLOAD_MAX_BYTES: int = int(os.environ.get("UPLOAD_MAX_BYTES", str(4 * 1024 * 1024)))
+
+    # Pluggable AI Provider: ollama (default local) | groq | openai
+    AI_PROVIDER: str = os.environ.get("AI_PROVIDER", "ollama").strip().lower()
     OLLAMA_BASE_URL: str = os.environ.get(
         "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
     ).rstrip("/")
     OLLAMA_MODEL: str = os.environ.get("OLLAMA_MODEL", "llama3.2").strip()
     OLLAMA_TIMEOUT_SECONDS: int = int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "60"))
+    GROQ_API_KEY: str = os.environ.get("GROQ_API_KEY", "").strip()
+    GROQ_MODEL: str = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+    GROQ_BASE_URL: str = os.environ.get(
+        "GROQ_BASE_URL", "https://api.groq.com/openai/v1"
+    ).rstrip("/")
+    OPENAI_API_KEY: str = os.environ.get("OPENAI_API_KEY", "").strip()
+    OPENAI_MODEL: str = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
+    OPENAI_BASE_URL: str = os.environ.get(
+        "OPENAI_BASE_URL", "https://api.openai.com/v1"
+    ).rstrip("/")
     CHAT_RATE_LIMIT_MAX_ATTEMPTS: int = int(
         os.environ.get("CHAT_RATE_LIMIT_MAX_ATTEMPTS", "20")
     )
