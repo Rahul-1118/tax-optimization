@@ -125,3 +125,9 @@ GENAI/
 - [FY 2025–26 Tax Rules Reference](TAX_RULES_FY_2025_26.md)
 - [FY 2025–26 Deduction Rules Reference](DEDUCTION_RULES_FY_2025_26.md)
 - [Design System Guidelines](DESIGN_SYSTEM.md)
+
+## Contact  
+- Mallam Rahul Reddy - [mrahulreddy1811@gmail.com ](mrahulreddy1811@gmail.com)
+- Suragani Shalini - [shalinisuragani09@gmail.com ](shalinisuragani09@gmail.com)
+- Nallakukkala Ganga - [nallakukkalaganga@gmail.com ](nallakukkalaganga@gmail.com)
+- K Nithya Sri - [nithyakamepalli13@gmail.com ](nithyakamepalli13@gmail.com)
