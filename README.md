@@ -127,7 +127,7 @@ GENAI/
 - [Design System Guidelines](DESIGN_SYSTEM.md)
 
 ## Contact  
-- [Mallam Rahul Reddy - ](mrahulreddy1811@gmail.com)
-- [Shalini Suragani - ](shalinisuragani09@gmail.com)
-- [Ganga Nallakukkala - ](nallakukkalaganga@gmail.com)
-- [K Nithya Sri - ](nithyakamepalli13@gmail.com)
+- [Mallam Rahul Reddy ](mrahulreddy1811@gmail.com)
+- [Shalini Suragani ](shalinisuragani09@gmail.com)
+- [Ganga Nallakukkala ](nallakukkalaganga@gmail.com)
+- [K Nithya Sri ](nithyakamepalli13@gmail.com)
