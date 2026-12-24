@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import sys
 import tempfile
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -138,10 +139,12 @@ def _register_security_headers(app: Flask) -> None:
 
 
 def _is_serverless_env() -> bool:
-    """Detect read-only serverless platforms (e.g. Vercel, AWS Lambda)."""
+    """Detect read-only serverless / edge runtimes (Vercel, Lambda, Cloudflare Workers)."""
     return bool(
         os.environ.get("VERCEL")
         or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+        or os.environ.get("CLOUDFLARE_WORKERS")
+        or sys.platform == "emscripten"
     )
 
 
@@ -218,10 +221,27 @@ def create_app(
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Serverless deployments (e.g. Vercel) have a read-only project directory;
-    # route instance storage, SQLite fallback, and PDF reports to writable /tmp.
+    # Serverless deployments (Vercel, Cloudflare Workers) have read-only project
+    # directories; route instance storage/logs/reports to writable /tmp (or :memory: on edge).
+    is_cf = bool(os.environ.get("CLOUDFLARE_WORKERS") or sys.platform == "emscripten")
     is_serverless = _is_serverless_env()
-    if is_serverless:
+    if is_cf:
+        app.config["LOG_TO_FILE"] = False
+        if not app.config.get("TRUST_PROXY_COUNT"):
+            app.config["TRUST_PROXY_COUNT"] = 1
+        if config_overrides is None and "DATABASE_URL" not in os.environ:
+            app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+        try:
+            tmp_instance = Path(tempfile.gettempdir()) / "tax_planner_instance"
+            tmp_instance.mkdir(parents=True, exist_ok=True)
+            app.instance_path = str(tmp_instance)
+            if not app.config.get("REPORTS_DIR"):
+                tmp_reports = tmp_instance / "reports"
+                tmp_reports.mkdir(parents=True, exist_ok=True)
+                app.config["REPORTS_DIR"] = str(tmp_reports)
+        except OSError:
+            pass
+    elif is_serverless:
         tmp_instance = Path(tempfile.gettempdir()) / "tax_planner_instance"
         tmp_instance.mkdir(parents=True, exist_ok=True)
         app.instance_path = str(tmp_instance)
@@ -245,6 +265,7 @@ def create_app(
     # bind explicitly to Flask's resolved (writable) instance_path.
     if (
         config_overrides is None
+        and not is_cf
         and app.config.get("ENV_NAME") != "testing"
         and "DATABASE_URL" not in os.environ
     ):

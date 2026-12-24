@@ -1,0 +1,56 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "arthaledger-tax-optimization",
+  "main": "worker.py",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": [
+    "python_workers"
+  ],
+  "observability": {
+    "enabled": true
+  },
+  // Bundle only the Flask application package, templates, and static assets.
+  // Never bundle .env, .venv, instance/, tests/, or local SQLite databases.
+  "rules": [
+    {
+      "type": "PythonModule",
+      "globs": [
+        "app/**/*.py"
+      ],
+      "fallthrough": false
+    },
+    {
+      "type": "Text",
+      "globs": [
+        "app/templates/**/*.html",
+        "app/static/**/*.css",
+        "app/static/**/*.js",
+        "app/static/**/*.svg"
+      ],
+      "fallthrough": false
+    },
+    {
+      "type": "Data",
+      "globs": [
+        "app/static/**/*.png",
+        "app/static/**/*.jpg",
+        "app/static/**/*.webp",
+        "app/static/**/*.ico",
+        "app/static/**/*.woff2"
+      ],
+      "fallthrough": false
+    }
+  ],
+  "vars": {
+    "FLASK_ENV": "production",
+    "CLOUDFLARE_WORKERS": "1",
+    "LOG_TO_FILE": "false",
+    "ENABLE_HSTS": "true",
+    "AI_PROVIDER": "groq",
+    "GROQ_MODEL": "llama-3.3-70b-versatile"
+  }
+  // Set secrets securely via Wrangler (NEVER commit secrets here):
+  //   npx wrangler secret put SECRET_KEY
+  //   npx wrangler secret put DATABASE_URL   (PostgreSQL / Hyperdrive recommended for persistence)
+  //   npx wrangler secret put GROQ_API_KEY   (optional — for AI Tax Assistant on cloud)
+}

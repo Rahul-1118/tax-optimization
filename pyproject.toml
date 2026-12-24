@@ -1,0 +1,26 @@
+[project]
+name = "arthaledger-tax-optimization"
+version = "1.0.0"
+description = "AI-Powered Indian Tax Planning and Optimisation System (Flask + SQLAlchemy)"
+requires-python = ">=3.12"
+dependencies = [
+    "Flask>=3.1,<4.0",
+    "Flask-SQLAlchemy>=3.1,<4.0",
+    "Flask-Login>=0.6.3,<1.0",
+    "Flask-WTF>=1.2,<2.0",
+    "python-dotenv>=1.0,<2.0",
+]
+
+[project.optional-dependencies]
+# ReportLab relies on Pillow C-extensions that may lack Pyodide/WASM wheels on
+# Cloudflare Python Workers; it is imported lazily inside pdf_report_service.py.
+pdf = [
+    "reportlab>=4.2,<5.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<10.0",
+    "workers-py",
+    "workers-runtime-sdk",
+]

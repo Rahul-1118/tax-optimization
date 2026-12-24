@@ -16,18 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from flask import current_app
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm
-from reportlab.platypus import (
-    PageBreak,
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
-    Table,
-    TableStyle,
-)
 
 from app.extensions import db
 from app.models.report import GeneratedReport
@@ -42,11 +30,11 @@ REPORT_DISCLAIMER = (
 )
 
 # ArthaLedger Editorial Swiss-FinTech brand palette
-_PRIMARY = colors.HexColor("#141619")
-_ACCENT_BG = colors.HexColor("#EDF2FF")
-_MUTED_TEXT = colors.HexColor("#4F5560")
-_BORDER = colors.HexColor("#E0D9CC")
-_ALT_ROW = colors.HexColor("#F7F4EE")
+_PRIMARY_HEX = "#141619"
+_ACCENT_BG_HEX = "#EDF2FF"
+_MUTED_TEXT_HEX = "#4F5560"
+_BORDER_HEX = "#E0D9CC"
+_ALT_ROW_HEX = "#F7F4EE"
 
 
 def _pdf_safe(text: str) -> str:
@@ -110,19 +98,22 @@ def resolve_safe_report_path(storage_key: str) -> Path | None:
     return candidate
 
 
-def _styled_table(data: list[list[Any]], col_widths: list[float]) -> Table:
+def _styled_table(data: list[list[Any]], col_widths: list[float]) -> Any:
+    from reportlab.lib import colors
+    from reportlab.platypus import Table, TableStyle
+
     tbl = Table(data, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), _PRIMARY),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(_PRIMARY_HEX)),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, 0), 8.5),
                 ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
                 ("FONTSIZE", (0, 1), (-1, -1), 8.5),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _ALT_ROW]),
-                ("GRID", (0, 0), (-1, -1), 0.4, _BORDER),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor(_ALT_ROW_HEX)]),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor(_BORDER_HEX)),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),
@@ -140,6 +131,26 @@ def generate_tax_pdf_report(
     title: str | None = None,
 ) -> GeneratedReport:
     """Generate a multi-page ReportLab PDF using verified Phase 4/5 outputs."""
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.platypus import (
+            PageBreak,
+            Paragraph,
+            SimpleDocTemplate,
+            Spacer,
+        )
+    except ImportError as exc:
+        raise RuntimeError(
+            "PDF report generation is unavailable in this runtime because ReportLab is not installed."
+        ) from exc
+
+    primary = colors.HexColor(_PRIMARY_HEX)
+    muted_text = colors.HexColor(_MUTED_TEXT_HEX)
+    border = colors.HexColor(_BORDER_HEX)
+
     opt_report = build_optimisation_report(user, financial_year)
     comp = opt_report.baseline
     ded = opt_report.deduction_summary
@@ -158,24 +169,24 @@ def generate_tax_pdf_report(
     styles = getSampleStyleSheet()
 
     h1 = ParagraphStyle(
-        "ReportH1", parent=styles["Heading1"], fontSize=18, textColor=_PRIMARY, spaceAfter=6
+        "ReportH1", parent=styles["Heading1"], fontSize=18, textColor=primary, spaceAfter=6
     )
     h2 = ParagraphStyle(
-        "ReportH2", parent=styles["Heading2"], fontSize=12.5, textColor=_PRIMARY, spaceBefore=12, spaceAfter=6
+        "ReportH2", parent=styles["Heading2"], fontSize=12.5, textColor=primary, spaceBefore=12, spaceAfter=6
     )
     body = ParagraphStyle("ReportBody", parent=styles["Normal"], fontSize=9, leading=13, textColor=colors.HexColor("#1C1D1F"))
-    muted = ParagraphStyle("ReportMuted", parent=styles["Normal"], fontSize=8, leading=11, textColor=_MUTED_TEXT)
+    muted = ParagraphStyle("ReportMuted", parent=styles["Normal"], fontSize=8, leading=11, textColor=muted_text)
     small = ParagraphStyle("ReportSmall", parent=styles["Normal"], fontSize=8, leading=10.5)
 
     def _header_footer(canvas, doc):
         canvas.saveState()
         canvas.setFont("Helvetica-Bold", 8)
-        canvas.setFillColor(_PRIMARY)
+        canvas.setFillColor(primary)
         canvas.drawString(18 * mm, A4[1] - 12 * mm, "AI-Powered Indian Tax Planning and Optimisation System")
         canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(_MUTED_TEXT)
+        canvas.setFillColor(muted_text)
         canvas.drawRightString(A4[0] - 18 * mm, A4[1] - 12 * mm, f"{fy_lbl} ({ay_lbl})")
-        canvas.setStrokeColor(_BORDER)
+        canvas.setStrokeColor(border)
         canvas.line(18 * mm, A4[1] - 14 * mm, A4[0] - 18 * mm, A4[1] - 14 * mm)
         canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
         canvas.drawString(18 * mm, 10 * mm, f"Estimated Report | Rules: {comp.rules_version}")

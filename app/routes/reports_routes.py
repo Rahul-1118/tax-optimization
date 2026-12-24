@@ -167,7 +167,11 @@ def generate_report():
     fy = _resolve_fy()
     title = (request.form.get("title") or "").strip()[:160] or None
 
-    report = generate_tax_pdf_report(current_user, fy, title=title)
+    try:
+        generate_tax_pdf_report(current_user, fy, title=title)
+    except RuntimeError as exc:
+        flash(str(exc), "warning")
+        return redirect(url_for("reports.history"))
     flash("PDF tax report generated and saved securely.", "success")
     return redirect(url_for("reports.history"))
 
