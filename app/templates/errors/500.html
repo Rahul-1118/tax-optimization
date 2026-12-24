@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error (500) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="error-state" aria-labelledby="error-heading">
+  <p class="error-code" aria-hidden="true">500</p>
+  <h1 id="error-heading" class="error-title">Something Went Wrong</h1>
+  <p class="error-message">
+    An unexpected server error occurred. The incident has been logged and no internal details are exposed.
+  </p>
+  <div class="action-row">
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Return Home</a>
+  </div>
+</section>
+{% endblock %}

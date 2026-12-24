@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon %}
+
+{% block title %}Design System Showcase (Dev Only) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill status-pill-gold">Development Reference Only</span>
+    <h1 class="page-title">FinTech Design System Showcase</h1>
+    <p class="page-lead">
+      Original visual identity using Deep Teal (<code>#102D35</code>), Emerald (<code>#176B5B</code>),
+      Soft Mint (<code>#E8F2EF</code>), Warm Gold (<code>#D6A85F</code>), and Inter typography.
+    </p>
+  </div>
+</section>
+
+<section class="panel-card">
+  <h2 class="section-heading">Brand Colour Tokens</h2>
+  <div class="swatch-grid">
+    <div class="swatch"><div class="swatch-color" style="background:#102D35"></div><div class="swatch-meta"><strong>Deep Teal</strong><br><code>#102D35</code></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#176B5B"></div><div class="swatch-meta"><strong>Emerald</strong><br><code>#176B5B</code></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#E8F2EF"></div><div class="swatch-meta"><strong>Soft Mint</strong><br><code>#E8F2EF</code></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#F5F7F8"></div><div class="swatch-meta"><strong>Light Neutral</strong><br><code>#F5F7F8</code></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#D6A85F"></div><div class="swatch-meta"><strong>Warm Gold</strong><br><code>#D6A85F</code></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#172B32"></div><div class="swatch-meta"><strong>Primary Text</strong><br><code>#172B32</code></div></div>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Button Variants</h2>
+  <div class="action-row">
+    <button type="button" class="btn btn-primary">Primary</button>
+    <button type="button" class="btn btn-secondary">Secondary</button>
+    <button type="button" class="btn btn-outline">Outline</button>
+    <button type="button" class="btn btn-ghost">Ghost</button>
+    <button type="button" class="btn btn-danger">Danger</button>
+    <button type="button" class="btn btn-primary" disabled>Disabled</button>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Status Badges, Alerts &amp; Progress</h2>
+  <div class="action-row">
+    <span class="status-pill">Neutral</span>
+    <span class="status-pill status-pill-success">Verified</span>
+    <span class="status-pill status-pill-warn">Warning</span>
+    <span class="status-pill status-pill-error">Action Required</span>
+    <span class="status-pill status-pill-gold">Recommended</span>
+  </div>
+  <div class="mt-small">
+    <div class="alert alert-success">Success alert paired with clear label text.</div>
+    <div class="alert alert-warning">Warning alert with semantic border contrast.</div>
+    <div class="progress-track" aria-label="Example progress"><div class="progress-fill" style="width:65%"></div></div>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Icon Family (Unified 1.75 Stroke SVG)</h2>
+  <div class="action-row">
+    {{ icon('dashboard', 20) }}
+    {{ icon('user', 20) }}
+    {{ icon('wallet', 20) }}
+    {{ icon('shield', 20) }}
+    {{ icon('calculator', 20) }}
+    {{ icon('chat', 20) }}
+    {{ icon('chart', 20) }}
+    {{ icon('file', 20) }}
+    {{ icon('sun', 20) }}
+    {{ icon('moon', 20) }}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Old vs New Regime Comparison ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }} &middot; {{ rules.rules_version }}</span>
+    <h1 class="page-title">Old vs New Tax Regime Comparison</h1>
+    <p class="page-lead">{{ comparison.explanation }}</p>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Tax calculation sections">
+  <a class="subnav-link" href="{{ url_for('tax.calculator', fy=selected_fy) }}">Calculator</a>
+  <a class="subnav-link is-active" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}" aria-current="page">Old vs New Comparison</a>
+  <a class="subnav-link" href="{{ url_for('tax.history') }}">Calculation History</a>
+</nav>
+
+<div class="notice-box" role="note">
+  <p>{{ comparison.deductions_notice }}</p>
+</div>
+
+{% if comparison.unsupported_flags %}
+  <div class="alert alert-error" role="alert">
+    <div>
+      <strong>Unsupported / Incomplete Income Notes:</strong>
+      <ul class="compact-list">
+        {% for flag in comparison.unsupported_flags %}
+          <li>{{ flag }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+{% if comparison.warnings %}
+  <div class="alert alert-warning" role="status">
+    <div>
+      <strong>Calculation Warnings:</strong>
+      <ul class="compact-list">
+        {% for warn in comparison.warnings %}
+          <li>{{ warn }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+{% if not comparison.has_income_records %}
+  <div class="panel-card">
+    <div class="empty-state">
+      <p class="empty-title">No income records available for comparison.</p>
+      <p class="empty-text">Add your FY 2025–26 income details first to compare both tax regimes.</p>
+      <a class="btn btn-primary" href="{{ url_for('income.overview', fy=selected_fy) }}">Add Income Records</a>
+    </div>
+  </div>
+{% else %}
+  <section class="split-panel">
+    <div class="panel-card">
+      <h2 class="section-heading">Estimated Tax Liability Comparison</h2>
+      <div class="chart-wrapper">
+        <canvas
+          id="regimeComparisonChart"
+          role="img"
+          aria-label="Bar chart comparing estimated Old Regime and New Regime tax liability"
+          data-old-tax="{{ comparison.old_result.final_tax_liability | float }}"
+          data-new-tax="{{ comparison.new_result.final_tax_liability | float }}"
+        ></canvas>
+      </div>
+      <p class="form-hint">
+        {% if comparison.lower_tax_regime == 'equal' %}
+          Both regimes result in identical estimated tax.
+        {% else %}
+          Lower estimated tax: <strong>{{ comparison.lower_tax_regime | upper }} Regime</strong> (difference: {{ comparison.tax_difference | inr(show_decimals=False) }}).
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="panel-card">
+      <h2 class="section-heading">Side-by-Side Breakdown</h2>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Component</th>
+              <th scope="col" class="num-col">Old Regime</th>
+              <th scope="col" class="num-col">New Regime (115BAC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Gross Salary</td>
+              <td class="num-col">{{ comparison.old_result.heads.gross_salary | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.heads.gross_salary | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Standard Deduction (Salary)</td>
+              <td class="num-col">{{ comparison.old_result.heads.standard_deduction_salary | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.heads.standard_deduction_salary | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>House Property Income / Loss</td>
+              <td class="num-col">{{ comparison.old_result.heads.house_property_taxable | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.heads.house_property_taxable | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Other Deductions (Phase 5)</td>
+              <td class="num-col">{{ comparison.old_result.total_deductions_applied | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.total_deductions_applied | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td><strong>Total Taxable Income (u/s 288A)</strong></td>
+              <td class="num-col"><strong>{{ comparison.old_result.total_taxable_income | inr(show_decimals=False) }}</strong></td>
+              <td class="num-col"><strong>{{ comparison.new_result.total_taxable_income | inr(show_decimals=False) }}</strong></td>
+            </tr>
+            <tr>
+              <td>Ordinary Slab Tax</td>
+              <td class="num-col">{{ comparison.old_result.normal_slab_tax | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.normal_slab_tax | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Special-Rate Capital Gains Tax</td>
+              <td class="num-col">{{ comparison.old_result.special_rate_tax_total | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.special_rate_tax_total | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Tax Before Rebate</td>
+              <td class="num-col">{{ comparison.old_result.tax_before_rebate | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.tax_before_rebate | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Section 87A Rebate &amp; Relief</td>
+              <td class="num-col">{{ comparison.old_result.rebate.total_relief | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.rebate.total_relief | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Surcharge (net of relief)</td>
+              <td class="num-col">{{ comparison.old_result.surcharge.net_surcharge | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.surcharge.net_surcharge | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr>
+              <td>Health &amp; Education Cess (4%)</td>
+              <td class="num-col">{{ comparison.old_result.cess | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ comparison.new_result.cess | inr(show_decimals=False) }}</td>
+            </tr>
+            <tr class="table-total-row">
+              <td><strong>Final Tax Liability (u/s 288B)</strong></td>
+              <td class="num-col"><strong>{{ comparison.old_result.final_tax_liability | inr(show_decimals=False) }}</strong></td>
+              <td class="num-col"><strong>{{ comparison.new_result.final_tax_liability | inr(show_decimals=False) }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/tax.js') }}" defer></script>
+{% endblock %}

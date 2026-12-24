@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Deductions Overview ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Deduction Management</h1>
+    <p class="page-lead">
+      Track tax-saving investments and eligible deductions under the Old and New Tax Regimes.
+      Amounts invested/paid are kept distinct from backend-calculated <strong>eligible amounts</strong>
+      and actual tax impact.
+    </p>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-primary" href="{{ url_for('deductions.add_deduction', fy=selected_fy) }}">+ Add Deduction</a>
+    <a class="btn btn-secondary" href="{{ url_for('deductions.optimisation', fy=selected_fy) }}">Tax Optimisation</a>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Deduction management sections">
+  <a class="subnav-link is-active" href="{{ url_for('deductions.overview', fy=selected_fy) }}" aria-current="page">Overview</a>
+  <a class="subnav-link" href="{{ url_for('deductions.add_deduction', fy=selected_fy) }}">Add Deduction</a>
+  <a class="subnav-link" href="{{ url_for('deductions.optimisation', fy=selected_fy) }}">Tax Optimisation &amp; Scenarios</a>
+  <a class="subnav-link" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}">Regime Comparison</a>
+</nav>
+
+{% for note in summary.missing_info_notes %}
+  <div class="alert alert-warning" role="status"><span class="alert-message">{{ note }}</span></div>
+{% endfor %}
+
+{% for warn in summary.warnings %}
+  <div class="alert alert-warning" role="status"><span class="alert-message">{{ warn }}</span></div>
+{% endfor %}
+
+<section class="kpi-grid" aria-label="Deduction summary metrics">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Entered / Paid</span>
+    <strong class="kpi-value">{{ summary.total_claimed | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Not equal to tax saved</span>
+  </article>
+  <article class="kpi-card kpi-card-highlight">
+    <span class="kpi-label">Eligible (Old Regime)</span>
+    <strong class="kpi-value">{{ summary.total_eligible_old | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">After statutory caps &amp; rules</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Eligible (New Regime)</span>
+    <strong class="kpi-value">{{ summary.total_eligible_new | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Section 80CCD(2) only</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Remaining 80C Limit</span>
+    <strong class="kpi-value">{{ summary.sec_80cce_remaining | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Of ₹1,50,000 combined 80CCE cap</span>
+  </article>
+</section>
+
+<section class="panel-card">
+  <h2 class="section-heading">Section-Wise Eligibility &amp; Remaining Limits</h2>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Section</th>
+          <th scope="col" class="num-col">Claimed</th>
+          <th scope="col" class="num-col">Eligible (Old)</th>
+          <th scope="col" class="num-col">Eligible (New)</th>
+          <th scope="col" class="num-col">Remaining (Old)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summary.section_summaries %}
+          <tr>
+            <td>
+              <strong>{{ s.label }}</strong>
+              <div class="table-subtext">{{ s.note }}</div>
+            </td>
+            <td class="num-col">{{ s.claimed | inr(show_decimals=False) }}</td>
+            <td class="num-col">{{ s.eligible_old | inr(show_decimals=False) }}</td>
+            <td class="num-col">{{ s.eligible_new | inr(show_decimals=False) }}</td>
+            <td class="num-col">
+              {% if s.remaining_old is not none %}
+                {{ s.remaining_old | inr(show_decimals=False) }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <div class="page-header">
+    <h2 class="section-heading">Saved Deduction Records ({{ selected_fy | fy_label }})</h2>
+    <form method="get" action="{{ url_for('deductions.overview') }}" class="inline-form">
+      <input type="hidden" name="fy" value="{{ selected_fy }}">
+      <select name="section" class="form-control filter-select" aria-label="Filter by section" data-auto-submit>
+        <option value="all"{% if section_filter == 'all' %} selected{% endif %}>All Sections</option>
+        {% for code, lbl in section_choices %}
+          <option value="{{ code }}"{% if section_filter == code %} selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Section</th>
+            <th scope="col">Category / Description</th>
+            <th scope="col" class="num-col">Amount Paid</th>
+            <th scope="col" class="num-col">Standalone Eligible</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td><span class="status-pill">{{ r.section }}</span></td>
+              <td>
+                <strong>{{ r.display_title }}</strong>
+                <div class="table-subtext">{{ r.category_label }}</div>
+              </td>
+              <td class="num-col">{{ r.amount_paid | inr }}</td>
+              <td class="num-col">{{ r.eligible_amount | inr }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('deductions.deduction_details', deduction_id=r.id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('deductions.edit_deduction', deduction_id=r.id) }}">Edit</a>
+                  <form method="post" action="{{ url_for('deductions.delete_deduction_route', deduction_id=r.id) }}" class="inline-form" data-confirm-delete="Delete this deduction entry?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-ghost">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No deductions recorded for {{ selected_fy | fy_label }}.</p>
+      <p class="empty-text">Add Section 80C, 80D, NPS, 80E, 80G, 80TTA/80TTB, or HRA claims to see accurate Old vs New Regime eligibility.</p>
+      <a class="btn btn-primary" href="{{ url_for('deductions.add_deduction', fy=selected_fy) }}">Add First Deduction</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

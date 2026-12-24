@@ -1,0 +1,14 @@
+# Optional production deployment dependencies (NOT required for local dev/tests).
+# Verify Python 3.14 wheel availability in your target environment before deploying.
+
+-r requirements.txt
+
+# Windows production-capable WSGI server
+waitress>=3.0,<4.0
+
+# Linux production-capable WSGI server
+gunicorn>=23.0,<24.0; sys_platform != "win32"
+
+# Optional PostgreSQL driver for multi-user production deployments
+# Uncomment only when migrating from SQLite to PostgreSQL:
+# psycopg[binary]>=3.2,<4.0

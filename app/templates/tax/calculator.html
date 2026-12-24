@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Calculator (FY 2025–26) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">FY 2025–26 &middot; AY 2026–27 &middot; {{ rules.rules_version }}</span>
+    <h1 class="page-title">Indian Income Tax Calculator</h1>
+    <p class="page-lead">
+      Deterministic Decimal-based calculation under both the Old Tax Regime and the New Tax Regime
+      (Section 115BAC) using your saved profile and Phase 3 income records.
+    </p>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Tax calculation sections">
+  <a class="subnav-link is-active" href="{{ url_for('tax.calculator', fy=selected_fy) }}" aria-current="page">Calculator</a>
+  <a class="subnav-link" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}">Old vs New Comparison</a>
+  <a class="subnav-link" href="{{ url_for('tax.history') }}">Calculation History</a>
+</nav>
+
+{% if is_outdated %}
+  <div class="alert alert-warning" role="status">
+    <span class="alert-message">
+      Your income or profile records have changed since your last saved calculation for {{ selected_fy | fy_label }}.
+      Click <strong>Calculate &amp; Save</strong> below to record an updated snapshot.
+    </span>
+  </div>
+{% endif %}
+
+{% if comparison.unsupported_flags %}
+  <div class="alert alert-error" role="alert">
+    <div>
+      <strong>Unsupported / Incomplete Scenarios Detected:</strong>
+      <ul class="compact-list">
+        {% for flag in comparison.unsupported_flags %}
+          <li>{{ flag }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+{% if comparison.warnings %}
+  <div class="alert alert-warning" role="status">
+    <div>
+      <strong>Important Notices:</strong>
+      <ul class="compact-list">
+        {% for warn in comparison.warnings %}
+          <li>{{ warn }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+<section class="split-panel">
+  <div class="panel-card">
+    <h2 class="section-heading">Taxpayer Profile Summary</h2>
+    <dl class="detail-grid">
+      <div><dt>Full Name</dt><dd>{{ current_user.full_name }}</dd></div>
+      <div><dt>Date of Birth</dt><dd>{{ current_user.date_of_birth.strftime("%d %b %Y") if current_user.date_of_birth else "Not provided" }}</dd></div>
+      <div><dt>Residential Status</dt><dd>{{ current_user.residential_status_label }}</dd></div>
+      <div><dt>Employment Type</dt><dd>{{ current_user.employment_type_label }}</dd></div>
+      <div><dt>Old Regime Age Band</dt><dd>{{ comparison.old_result.age_category | replace('_', ' ') | title }}</dd></div>
+      <div><dt>Rules Version</dt><dd><code>{{ rules.rules_version }}</code></dd></div>
+    </dl>
+    <div class="quick-links">
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.profile') }}">Update Profile</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('income.overview', fy=selected_fy) }}">Manage Income</a>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <h2 class="section-heading">Run Tax Calculation</h2>
+    <p class="section-lead">{{ comparison.deductions_notice }}</p>
+
+    {% if not comparison.has_income_records %}
+      <div class="empty-state">
+        <p class="empty-title">No income records entered for {{ selected_fy | fy_label }}.</p>
+        <p class="empty-text">Add salary, other income, house property, or capital gains first so the calculator can compute your tax liability.</p>
+        <a class="btn btn-primary" href="{{ url_for('income.overview', fy=selected_fy) }}">Go to Income Management</a>
+      </div>
+    {% else %}
+      <form method="post" action="{{ url_for('tax.calculator') }}" data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="fy" value="{{ selected_fy }}">
+
+        <div class="form-group">
+          <label for="regime-select" class="form-label">Calculation Focus</label>
+          <select id="regime-select" name="regime" class="form-control">
+            <option value="both" selected>Compare Both (Old vs New Regime)</option>
+            <option value="new">New Tax Regime (Section 115BAC)</option>
+            <option value="old">Old Tax Regime</option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" data-loading-text="Calculating...">Calculate &amp; Save Tax</button>
+          <a class="btn btn-secondary" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}">View Live Comparison</a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if comparison.has_income_records %}
+<section class="kpi-grid mt-section" aria-label="Live tax estimate summary">
+  <article class="kpi-card{% if comparison.lower_tax_regime == 'new' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">New Regime (u/s 115BAC)</span>
+    <strong class="kpi-value">{{ comparison.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable income: {{ comparison.new_result.total_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card{% if comparison.lower_tax_regime == 'old' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">Old Regime</span>
+    <strong class="kpi-value">{{ comparison.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable income: {{ comparison.old_result.total_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Difference</span>
+    <strong class="kpi-value">{{ comparison.tax_difference | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">
+      {% if comparison.lower_tax_regime == 'equal' %}
+        Both regimes produce equal estimated tax
+      {% else %}
+        Lower in {{ comparison.lower_tax_regime | upper }} Regime
+      {% endif %}
+    </span>
+  </article>
+</section>
+
+<div class="notice-box" role="note">
+  <p><strong>Note:</strong> {{ comparison.explanation }}</p>
+</div>
+{% endif %}
+{% endblock %}

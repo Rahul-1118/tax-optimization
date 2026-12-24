@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Future Tax Planning &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill status-pill-gold">Projection Only &middot; Uses FY 2025–26 Rules</span>
+    <h1 class="page-title">Future Tax Planning Estimates</h1>
+    <p class="page-lead">
+      Explore projected tax outcomes based on expected future salary and deductions. These
+      estimates are strictly <strong>illustrative projections</strong> and are never treated as
+      your verified FY 2025–26 tax liability.
+    </p>
+  </div>
+</section>
+
+<section class="panel-card">
+  <form method="post" action="{{ url_for('workspace.future_planning') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid form-grid-3">
+      <div class="form-group">
+        <label class="form-label" for="fp-salary">Expected Gross Salary (₹)</label>
+        <input id="fp-salary" name="expected_salary" type="number" min="0" step="1000" value="{{ inputs.expected_salary }}" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fp-other">Expected Other Income (₹)</label>
+        <input id="fp-other" name="expected_other" type="number" min="0" step="1000" value="{{ inputs.expected_other }}" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fp-80c">Expected Section 80C (₹)</label>
+        <input id="fp-80c" name="expected_80c" type="number" min="0" step="1000" value="{{ inputs.expected_80c }}" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fp-80d">Expected Section 80D (₹)</label>
+        <input id="fp-80d" name="expected_80d" type="number" min="0" step="1000" value="{{ inputs.expected_80d }}" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fp-80ccd2">Expected Employer NPS 80CCD(2) (₹)</label>
+        <input id="fp-80ccd2" name="expected_80ccd_2" type="number" min="0" step="1000" value="{{ inputs.expected_80ccd_2 }}" class="form-control">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Estimate Projected Tax</button>
+    </div>
+  </form>
+</section>
+
+{% if projection %}
+<section class="kpi-grid mt-section">
+  <article class="kpi-card">
+    <span class="kpi-label">Projected Old Regime Tax</span>
+    <strong class="kpi-value">{{ projection.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ projection.old_result.total_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Projected New Regime Tax</span>
+    <strong class="kpi-value">{{ projection.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ projection.new_result.total_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card kpi-card-highlight">
+    <span class="kpi-label">Difference (Projection)</span>
+    <strong class="kpi-value">{{ projection.tax_difference | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Lower: {{ projection.lower_tax_regime | upper }}</span>
+  </article>
+</section>
+<div class="notice-box" role="note">
+  <p>Future tax laws and slabs may change in subsequent Union Budgets. Verify applicable rules before making long-term financial decisions.</p>
+</div>
+{% endif %}
+{% endblock %}

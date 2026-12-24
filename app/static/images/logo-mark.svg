@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="ArthaLedger Logo Mark">
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="#141619"/>
+  <rect x="9" y="11" width="14" height="2.8" rx="1.4" fill="#F7F4EE"/>
+  <rect x="9" y="18.5" width="22" height="2.8" rx="1.4" fill="#1D4ED8"/>
+  <rect x="9" y="26" width="16" height="2.8" rx="1.4" fill="#F7F4EE" opacity="0.55"/>
+  <polygon points="29,8.5 33,12.5 29,16.5 25,12.5" fill="#D97706"/>
+</svg>

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_income_subnav, render_fy_filter, render_delete_form %}
+
+{% block title %}Income Overview ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Income Overview</h1>
+    <p class="page-lead">
+      Review your gross entered income records across all categories. These totals represent
+      <strong>recorded gross amounts</strong>, not final taxable income (exemptions, deductions,
+      and special-rate tax rules will be applied in Phase 4).
+    </p>
+  </div>
+</section>
+
+{{ render_income_subnav('overview', selected_fy) }}
+{{ render_fy_filter(financial_years, selected_fy, url_for('income.overview'), category_filter) }}
+
+<section class="kpi-grid" aria-label="Gross income summary cards">
+  <article class="kpi-card">
+    <span class="kpi-label">Gross Salary Income</span>
+    <strong class="kpi-value">{{ summary.salary_total | inr }}</strong>
+    <span class="kpi-note">Excl. employer contrib. ({{ summary.employer_contributions_total | inr }})</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Other Income (Gross)</span>
+    <strong class="kpi-value">{{ summary.other_total | inr }}</strong>
+    <span class="kpi-note">Interest, dividends, pension, freelance &amp; more</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">House Property (Gross Rent Share)</span>
+    <strong class="kpi-value">{{ summary.hp_rent_share_total | inr }}</strong>
+    <span class="kpi-note">Loan interest entered: {{ summary.hp_loan_interest_total | inr }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Capital Gains Entries</span>
+    <strong class="kpi-value">{{ summary.cg_count }}</strong>
+    <span class="kpi-note">Raw net gain/loss: {{ summary.cg_raw_net_total | inr }}</span>
+  </article>
+  <article class="kpi-card kpi-card-highlight">
+    <span class="kpi-label">Total Recorded Gross Income</span>
+    <strong class="kpi-value">{{ summary.total_recorded_income | inr }}</strong>
+    <span class="kpi-note">Entered gross total &mdash; NOT final taxable income</span>
+  </article>
+</section>
+
+<section class="split-panel">
+  <div class="panel-card">
+    <h2 class="section-heading">Income Distribution ({{ selected_fy | fy_label }})</h2>
+    {% if summary.has_chart_data %}
+      <div class="chart-wrapper">
+        <canvas
+          id="incomeDistributionChart"
+          aria-label="Income distribution by category chart"
+          role="img"
+          data-chart-labels='{{ summary.category_breakdown | map(attribute="label") | list | tojson }}'
+          data-chart-values='{{ summary.category_breakdown | map(attribute="amount_float") | list | tojson }}'
+        ></canvas>
+      </div>
+      <p class="form-hint">Chart displays entered gross amounts (capital gains included only when raw net gain is positive).</p>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-title">No income recorded for {{ selected_fy | fy_label }} yet.</p>
+        <p class="empty-text">Add salary, other income, house property, or capital gains entries to see your distribution chart.</p>
+        <div class="action-row">
+          <a class="btn btn-primary" href="{{ url_for('income.salary', fy=selected_fy) }}">Add Salary</a>
+          <a class="btn btn-secondary" href="{{ url_for('income.other', fy=selected_fy) }}">Add Other Income</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="panel-card">
+    <h2 class="section-heading">Category Breakdown</h2>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col" class="num-col">Entries</th>
+            <th scope="col" class="num-col">Entered Gross (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in summary.category_breakdown %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="num-col">{{ row.count }}</td>
+              <td class="num-col">{{ row.amount | inr }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="quick-links">
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('income.salary', fy=selected_fy) }}">+ Salary</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('income.other', fy=selected_fy) }}">+ Other</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('income.house_property', fy=selected_fy) }}">+ Property</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('income.capital_gains', fy=selected_fy) }}">+ Capital Gains</a>
+    </div>
+  </div>
+</section>
+
+<section class="panel-card mt-section" aria-labelledby="recent-records-heading">
+  <h2 id="recent-records-heading" class="section-heading">
+    Recorded Income Entries{% if category_filter != 'all' %} &mdash; Filtered{% endif %}
+  </h2>
+  {% if summary.records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Title / Source</th>
+            <th scope="col">FY</th>
+            <th scope="col" class="num-col">Amount (₹)</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in summary.records %}
+            <tr>
+              <td><span class="status-pill">{{ item.record_type_label }}</span></td>
+              <td>
+                <strong>{{ item.title }}</strong>
+                <div class="table-subtext">{{ item.subtitle }}</div>
+              </td>
+              <td>{{ item.financial_year | fy_label }}</td>
+              <td class="num-col">
+                {{ item.amount | inr }}
+                <div class="table-subtext">{{ item.amount_note }}</div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('income.record_detail', record_type=item.record_type, record_id=item.record_id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('income.edit_record', record_type=item.record_type, record_id=item.record_id) }}">Edit</a>
+                  {{ render_delete_form(item.record_type, item.record_id, "Delete") }}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No matching records found.</p>
+      <p class="empty-text">Try selecting another financial year or category filter, or add your first income entry.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

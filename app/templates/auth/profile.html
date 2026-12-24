@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Your Profile &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="profile-layout" aria-labelledby="profile-heading">
+  <div class="profile-header-card">
+    <div class="profile-avatar" aria-hidden="true">{{ current_user.initials }}</div>
+    <div class="profile-summary">
+      <h1 id="profile-heading" class="profile-name">{{ current_user.full_name }}</h1>
+      <p class="profile-email">{{ current_user.email }}</p>
+      <div class="profile-meta">
+        <span class="status-pill">{{ current_user.residential_status_label }}</span>
+        <span class="status-pill">{{ current_user.employment_type_label }}</span>
+      </div>
+    </div>
+    <div class="profile-header-actions">
+      <a class="btn btn-secondary" href="{{ url_for('auth.change_password') }}">Change Password</a>
+    </div>
+  </div>
+
+  <div class="profile-card">
+    <h2 class="section-heading">Taxpayer Profile Details</h2>
+    <p class="section-lead">
+      Keep your residential status and employment type current so upcoming Indian income-tax regime comparisons apply the right context. No PAN, Aadhaar, or bank details are collected here.
+    </p>
+
+    <form method="post" action="{{ url_for('auth.profile') }}" novalidate data-loading-form>
+      {{ form.hidden_tag() }}
+
+      <div class="form-grid">
+        <div class="form-group">
+          {{ form.full_name.label(class="form-label") }}
+          {{ form.full_name(
+              class="form-control",
+              autocomplete="name",
+              aria_invalid="true" if form.full_name.errors else "false"
+          ) }}
+          {% for error in form.full_name.errors %}
+            <span class="form-error" role="alert">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="readonly-email">Email Address</label>
+          <input
+            id="readonly-email"
+            type="email"
+            class="form-control form-control-readonly"
+            value="{{ current_user.email }}"
+            readonly
+            aria-describedby="email-readonly-hint"
+          >
+          <span id="email-readonly-hint" class="form-hint">
+            Read-only for security. Verified email changes will be enabled once SMTP delivery is configured.
+          </span>
+        </div>
+
+        <div class="form-group">
+          {{ form.date_of_birth.label(class="form-label") }}
+          {{ form.date_of_birth(
+              class="form-control",
+              type="date",
+              aria_invalid="true" if form.date_of_birth.errors else "false"
+          ) }}
+          <span class="form-hint">Optional. Used later for age-based slab rules.</span>
+          {% for error in form.date_of_birth.errors %}
+            <span class="form-error" role="alert">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.phone_number.label(class="form-label") }}
+          {{ form.phone_number(
+              class="form-control",
+              type="tel",
+              placeholder="e.g. +91 98765 43210",
+              autocomplete="tel",
+              aria_invalid="true" if form.phone_number.errors else "false"
+          ) }}
+          <span class="form-hint">Optional contact number (7&ndash;15 digits).</span>
+          {% for error in form.phone_number.errors %}
+            <span class="form-error" role="alert">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.residential_status.label(class="form-label") }}
+          {{ form.residential_status(
+              class="form-control",
+              aria_invalid="true" if form.residential_status.errors else "false"
+          ) }}
+          <span class="form-hint">As defined under the Income-tax Act, 1961.</span>
+          {% for error in form.residential_status.errors %}
+            <span class="form-error" role="alert">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.employment_type.label(class="form-label") }}
+          {{ form.employment_type(
+              class="form-control",
+              aria_invalid="true" if form.employment_type.errors else "false"
+          ) }}
+          {% for error in form.employment_type.errors %}
+            <span class="form-error" role="alert">{{ error }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary", data_loading_text="Saving...") }}
+      </div>
+    </form>
+
+    <div class="profile-meta-footer">
+      <span>Account status: <strong>{{ "Active" if current_user.is_active else "Inactive" }}</strong></span>
+      <span>Member since: <strong>{{ current_user.created_at.strftime("%d %b %Y") if current_user.created_at else "—" }}</strong></span>
+    </div>
+  </div>
+</section>
+{% endblock %}

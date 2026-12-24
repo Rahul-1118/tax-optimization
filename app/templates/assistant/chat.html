@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% from "components/_icons.html" import icon %}
+
+{% block title %}AI Tax Assistant &mdash; ArthaLedger{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/assistant-workspace.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="gpt-workspace gpt-workspace-embedded" id="ai-assistant-root"
+     data-active-conv-id="{{ active_conversation.id if active_conversation else '' }}"
+     data-default-fy="{{ default_fy }}">
+
+  {# Left Collapsible Chat Sidebar (strictly: New Chat, Search Chats, Indian Tax Library + Recent Conversations) #}
+  <aside class="ta-sidebar" id="ta-sidebar" aria-label="Chat history navigation">
+    <nav class="ta-nav" aria-label="Assistant menu">
+      <button type="button" class="ta-nav-btn ta-nav-btn-primary" id="btn-new-chat">
+        <span>+</span><span>New Chat</span>
+      </button>
+      <button type="button" class="ta-nav-btn" id="btn-focus-search">
+        {{ icon('file', 16) }}<span>Search Chats</span>
+      </button>
+      <a class="ta-nav-btn" href="{{ url_for('library.index') }}">
+        {{ icon('chart', 16) }}<span>Indian Tax Library</span>
+      </a>
+    </nav>
+
+    <div class="ta-search-box">
+      <label class="skip-link" for="conv-search-input">Search conversations</label>
+      <input type="search" id="conv-search-input" class="ta-search-input" placeholder="Search recent chats..." autocomplete="off">
+    </div>
+
+    <div class="ta-history-label">Recent Conversations</div>
+    <ul class="ta-conv-list" id="conversation-list">
+      {% for conv in conversations %}
+        <li class="ta-conv-item conv-item{% if active_conversation and conv.id == active_conversation.id %} is-active{% endif %}" data-conv-id="{{ conv.id }}">
+          <button type="button" class="ta-conv-select conv-select" data-select-conv="{{ conv.id }}">
+            <span class="ta-conv-title conv-title">{{ conv.title }}</span>
+            <span class="ta-conv-time conv-time">{{ conv.updated_at.strftime("%d %b, %H:%M") }}</span>
+          </button>
+          <div class="ta-conv-actions conv-actions">
+            <button type="button" class="ta-conv-btn" title="Rename conversation" aria-label="Rename conversation" data-rename-conv="{{ conv.id }}">Rename</button>
+            <button type="button" class="ta-conv-btn ta-conv-btn-del" title="Delete conversation" aria-label="Delete conversation" data-delete-conv="{{ conv.id }}">Delete</button>
+          </div>
+        </li>
+      {% else %}
+        <li class="ta-conv-empty" id="conv-empty-state">No conversations yet.</li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  {# Main Conversation Panel #}
+  <section class="ta-main" aria-label="AI Tax Assistant conversation">
+    <div class="ta-header">
+      <div class="ta-header-left">
+        <button type="button" class="ta-icon-btn" id="btn-sidebar-expand" aria-label="Toggle chat sidebar" title="Show chat sidebar">&#9776;</button>
+        <span class="ta-header-title">Indian Tax Assistant</span>
+        <span class="ta-header-sub">FY 2025–26 &middot; Income-tax Act, 1961</span>
+      </div>
+      <div class="ta-header-right">
+        <span class="status-pill{% if ai_health.available and ai_health.model_ready %} status-pill-success{% else %} status-pill-warn{% endif %}" id="ai-status-badge" role="status" aria-live="polite">
+          {% if ai_health.available and ai_health.model_ready %}
+            AI Ready
+          {% elif ai_health.available %}
+            Model Missing
+          {% else %}
+            Offline Fallback
+          {% endif %}
+        </span>
+        <button type="button" class="ta-icon-btn" id="btn-clear-chat" title="Clear conversation" aria-label="Clear conversation">&#8634;</button>
+      </div>
+    </div>
+
+    <div id="chat-messages" class="ta-messages" aria-live="polite" aria-label="Conversation messages" data-chat-messages>
+      {% if not messages %}
+        <div class="ta-welcome" id="chat-welcome">
+          <span class="ta-welcome-badge">Verified Indian Tax Library &middot; Deterministic Tax Engine</span>
+          <h1>Your Personal AI Tax Assistant</h1>
+          <p>
+            Understand Indian income tax, calculate your tax, explore deductions and make
+            informed financial decisions.
+          </p>
+          <div class="ta-prompt-grid" id="suggested-prompts" aria-label="Suggested prompts">
+            {% for prompt in suggested_questions %}
+              <button type="button" class="ta-prompt-card" data-suggested-prompt="{{ prompt }}">{{ prompt }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        {% for msg in messages %}
+          {% set meta = msg.metadata or {} %}
+          <article class="chat-bubble chat-bubble-{{ msg.role }}" data-msg-id="{{ msg.id }}">
+            <div class="chat-bubble-meta">
+              <span>{{ "You" if msg.role == "user" else "Tax Assistant" }}{% if msg.created_at %} &middot; {{ msg.created_at }}{% endif %}</span>
+              {% if msg.role == "assistant" %}
+                <span class="bubble-actions">
+                  <button type="button" class="bubble-action-btn" data-copy-msg>Copy</button>
+                  <button type="button" class="bubble-action-btn" data-speak-msg>Listen</button>
+                  {% if loop.last %}
+                    <button type="button" class="bubble-action-btn" data-regenerate-msg>Regenerate</button>
+                  {% endif %}
+                </span>
+              {% endif %}
+            </div>
+            <div class="chat-bubble-body" data-raw-markdown="{{ msg.content }}">{{ msg.content }}</div>
+            {% if msg.role == "assistant" %}
+              {% if meta.sources %}
+                <details class="chat-sources">
+                  <summary>Official sources ({{ meta.sources|length }})</summary>
+                  <ul>
+                    {% for src in meta.sources %}
+                      <li>
+                        <strong>{{ src.topic }}</strong> ({{ src.source_name }})
+                        {% if src.library_url %}
+                          &mdash; <a href="{{ src.library_url }}">View in Library</a>
+                        {% endif %}
+                        {% if src.source_url %}
+                          &middot; <a href="{{ src.source_url }}" target="_blank" rel="noopener noreferrer">Official Link</a>
+                        {% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% endif %}
+              <div class="chat-feedback-bar" aria-label="Rate this response">
+                <button type="button" class="feedback-btn{% if msg.feedback == 'helpful' %} is-active{% endif %}" data-feedback="helpful" data-msg-id="{{ msg.id }}">Helpful</button>
+                <button type="button" class="feedback-btn{% if msg.feedback == 'not_helpful' %} is-active{% endif %}" data-feedback="not_helpful" data-msg-id="{{ msg.id }}">Not helpful</button>
+                <button type="button" class="feedback-btn feedback-btn-warn{% if msg.feedback == 'incorrect_tax' %} is-active{% endif %}" data-feedback="incorrect_tax" data-msg-id="{{ msg.id }}">Report incorrect answer</button>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="chat-error" id="chat-error" role="alert" style="max-width:52rem; margin:0 auto 0.4rem; width:calc(100% - 2.5rem);" hidden></div>
+    <div class="ta-status-line" id="chat-loading" role="status" hidden>
+      <span class="streaming-dot" aria-hidden="true"></span>
+      <span id="chat-status-text">Searching official tax references...</span>
+    </div>
+
+    <div class="speech-controls" id="speech-controls" style="max-width:52rem; margin:0 auto 0.4rem;" hidden>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-speech-pause">Pause</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-speech-stop">Stop Speaking</button>
+    </div>
+
+    <div class="ta-composer-wrap">
+      <div class="ta-composer-inner">
+        <form class="ta-composer-box" id="chat-form" novalidate>
+          <label class="skip-link" for="chat-input">Ask anything about Indian income tax</label>
+          <textarea id="chat-input" class="ta-textarea" rows="1" maxlength="2000" placeholder="Ask anything about Indian income tax..."></textarea>
+          <div class="ta-composer-bar">
+            <label class="checkbox-field" for="include-personal-toggle" style="font-size:0.74rem; margin:0;">
+              <input type="checkbox" id="include-personal-toggle" checked>
+              <span>Use my FY 2025–26 records (read-only)</span>
+            </label>
+            <div class="ta-composer-actions">
+              <span class="caption" id="voice-support-note" hidden></span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-mic" aria-label="Start voice input" aria-pressed="false" hidden>Mic</button>
+              <input type="checkbox" id="voice-output-toggle" hidden>
+              <button type="button" class="ta-stop-btn" id="btn-stop" hidden>Stop</button>
+              <button type="submit" class="ta-send-btn" id="btn-send">Send</button>
+            </div>
+          </div>
+        </form>
+        <p class="ta-disclaimer">{{ disclaimer }}</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/assistant.js') }}" defer></script>
+{% endblock %}

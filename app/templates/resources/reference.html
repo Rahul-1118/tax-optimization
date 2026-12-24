@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Official Tax Law Reference Centre &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">FY 2025–26 &middot; Verified Starter Reference</span>
+    <h1 class="page-title">Official Tax Law Reference Centre</h1>
+    <p class="page-lead">
+      Curated Indian income-tax rules sourced from the Income Tax Department, Income Tax India,
+      and the Finance Act, 2025.
+    </p>
+  </div>
+</section>
+
+<form method="get" action="{{ url_for('workspace.tax_reference') }}" class="filter-bar" role="search">
+  <div class="filter-group" style="flex:1">
+    <label for="ref-search" class="form-label">Search Sections or Topics</label>
+    <input id="ref-search" name="q" type="search" value="{{ query }}" class="form-control" placeholder="e.g. 80C, 87A, HRA, 111A, slabs...">
+  </div>
+  <button type="submit" class="btn btn-primary filter-submit">Search</button>
+  {% if query %}
+    <a class="btn btn-secondary filter-submit" href="{{ url_for('workspace.tax_reference') }}">Clear</a>
+  {% endif %}
+</form>
+
+<section class="foundation-grid">
+  {% for entry in entries %}
+    <article class="panel-card card-accent">
+      <div class="action-row" style="justify-content:space-between">
+        <span class="status-pill status-pill-success">FY {{ entry.financial_year }}</span>
+        <span class="caption">{{ entry.kind | replace('_', ' ') | title }}</span>
+      </div>
+      <h2 class="card-heading mt-small">{{ entry.topic }}</h2>
+      <p class="page-lead">{{ entry.summary }}</p>
+      <p class="caption mt-small">
+        Official Source: <a href="{{ entry.source_url }}" target="_blank" rel="noopener noreferrer">{{ entry.source_name }}</a>
+      </p>
+    </article>
+  {% endfor %}
+</section>
+
+<div class="notice-box mt-section" role="note">
+  <p>This is a concise curated reference starter covering core FY 2025–26 rules. Always confirm specific legal interpretations on <a href="https://www.incometax.gov.in" target="_blank" rel="noopener noreferrer">incometax.gov.in</a> or with a qualified tax professional.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+/*
+ * Design Tokens — ArthaLedger Editorial Swiss-FinTech Identity
+ * Warm Alabaster Paper (#F7F4EE), Obsidian Ink (#141619),
+ * Royal Cobalt (#1D4ED8), Burnished Amber (#B45309)
+ */
+
+:root {
+  /* Core brand palette */
+  --brand-obsidian: #141619;
+  --brand-obsidian-soft: #1f2329;
+  --brand-cobalt: #1d4ed8;
+  --brand-cobalt-hover: #1e40af;
+  --brand-cobalt-soft: #edf2ff;
+  --brand-amber: #b45309;
+  --brand-amber-bright: #d97706;
+  --brand-amber-soft: #fdf3e3;
+  --brand-paper: #f7f4ee;
+  --brand-sage: #15803d;
+
+  /* Semantic surfaces (Light editorial theme default) */
+  --color-bg: var(--brand-paper);
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-muted: #efebe2;
+  --color-surface-accent: var(--brand-cobalt-soft);
+
+  /* Crisp warm hairline borders */
+  --color-border: #e0d9cc;
+  --color-border-strong: #c8beb0;
+
+  /* Text hierarchy (WCAG AA contrast against ivory / warm paper) */
+  --color-text: #141619;
+  --color-text-secondary: #4f5560;
+  --color-text-muted: #626873;
+  --color-text-subtle: #7c828d;
+  --color-text-inverse: #f7f4ee;
+
+  /* Interactive accents */
+  --color-primary: var(--brand-obsidian);
+  --color-primary-hover: #262b33;
+  --color-accent: var(--brand-cobalt);
+  --color-accent-hover: var(--brand-cobalt-hover);
+  --color-accent-soft: var(--brand-cobalt-soft);
+  --color-gold: var(--brand-amber);
+
+  /* Status tokens (always paired with label/icon) */
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #9bd6b1;
+  --color-success-text: #14532d;
+
+  --color-warning-bg: #fdf3e3;
+  --color-warning-border: #e7c08a;
+  --color-warning-text: #7c3a06;
+
+  --color-error-bg: #fef2f2;
+  --color-error-border: #ecb5b5;
+  --color-error-text: #8b1e1e;
+
+  --color-info-bg: #edf2ff;
+  --color-info-border: #b6c9f7;
+  --color-info-text: #1e3a8a;
+
+  /* Chart palette (shared with Chart.js) */
+  --chart-1: #141619;
+  --chart-2: #1d4ed8;
+  --chart-3: #d97706;
+  --chart-4: #15803d;
+  --chart-5: #64748b;
+  --chart-grid: #e7e1d6;
+
+  /* Typography pairing: Editorial Serif + Geometric Sans + Mono Numerals */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.85rem;
+  --text-3xl: 2.5rem;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.18;
+  --leading-snug: 1.38;
+  --leading-normal: 1.58;
+
+  /* Spacing scale (4px baseline) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 3.25rem;
+  --space-10: 4.5rem;
+
+  /* Sharp editorial geometry */
+  --radius-xs: 0.2rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-pill: 9999px;
+
+  /* Restrained shadows */
+  --shadow-xs: 0 1px 2px rgba(20, 22, 25, 0.04);
+  --shadow-sm: 0 4px 12px rgba(20, 22, 25, 0.06);
+  --shadow-md: 0 12px 30px rgba(20, 22, 25, 0.12);
+
+  /* Structural dimensions */
+  --container-max: 80rem;
+  --header-height: 3.75rem;
+  --subnav-height: 3rem;
+  --sidebar-width: 18rem;
+
+  /* Focus, motion & stacking */
+  --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.26);
+  --transition-fast: 140ms ease;
+  --transition-base: 220ms ease;
+
+  --z-base: 1;
+  --z-header: 30;
+  --z-dropdown: 50;
+  --z-modal: 70;
+  --z-toast: 90;
+}

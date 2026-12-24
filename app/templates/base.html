@@ -1,0 +1,292 @@
+{% from "components/_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block meta_description %}ArthaLedger — AI-Powered Indian Tax Planning and Optimisation System for FY 2025–26 (AY 2026–27).{% endblock %}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ArthaLedger &mdash; {{ app_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  {% if current_user.is_authenticated %}
+    {% set profile_active = request.endpoint in ['auth.profile'] or (request.endpoint and (request.endpoint.startswith('income.') or request.endpoint.startswith('deductions.') or request.endpoint == 'workspace.document_scanner')) %}
+    {% set tax_active = request.endpoint and (request.endpoint.startswith('tax.') or request.endpoint in ['workspace.tax_simulator', 'workspace.future_planning', 'deductions.optimisation']) %}
+    {% set res_active = request.endpoint in ['workspace.tax_reference', 'workspace.tax_calendar'] %}
+    {% set rep_active = request.endpoint and request.endpoint.startswith('reports.') %}
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" data-sidebar-backdrop hidden></div>
+
+    <div class="exec-shell">
+      {# Tier 1 — Obsidian Global Masthead #}
+      <header class="exec-masthead" role="banner">
+        <div class="container exec-masthead-inner">
+          <div class="exec-brand-group">
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="app-sidebar" aria-label="Toggle navigation menu" data-sidebar-toggle>
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+              <span class="nav-toggle-bar" aria-hidden="true"></span>
+            </button>
+            <a class="brand" href="{{ url_for('workspace.dashboard') }}" aria-label="ArthaLedger Dashboard">
+              <img class="brand-logo" src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="" width="34" height="34">
+              <span class="brand-stack">
+                <span class="brand-wordmark">ArthaLedger</span>
+                <span class="brand-sub">Indian Tax Intelligence</span>
+              </span>
+            </a>
+            <span class="exec-fy-chip">FY 2025–26 &middot; AY 2026–27</span>
+          </div>
+
+          <div class="exec-actions">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('workspace.tax_calendar') }}">Deadlines</a>
+            <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle" data-theme-toggle aria-label="Toggle light and dark theme" title="Toggle theme">
+              {{ icon('moon', 18) }}
+            </button>
+            <a class="exec-user-pill" href="{{ url_for('auth.profile') }}" title="My Profile">
+              <span class="exec-avatar" aria-hidden="true">{{ current_user.initials }}</span>
+              <span class="exec-user-name">{{ current_user.full_name.split(' ')[0] }}</span>
+            </a>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="exec-signout-btn">Sign Out</button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      {# Tier 2 — Ivory Horizontal Command Ribbon (Desktop >= 1024px) #}
+      <nav class="exec-subnav" aria-label="Primary workspace navigation">
+        <div class="container exec-subnav-inner">
+          <a class="ribbon-link{% if request.endpoint == 'workspace.dashboard' %} is-active{% endif %}"
+             href="{{ url_for('workspace.dashboard') }}"
+             {% if request.endpoint == 'workspace.dashboard' %}aria-current="page"{% endif %}>
+            {{ icon('dashboard', 16) }}<span>Overview</span>
+          </a>
+
+          <details class="ribbon-group{% if profile_active %} is-active{% endif %}">
+            <summary class="ribbon-group-toggle">
+              {{ icon('user', 16) }}<span>Tax Profile</span><span class="ribbon-caret" aria-hidden="true">&#9662;</span>
+            </summary>
+            <div class="ribbon-menu">
+              <a class="ribbon-sublink{% if request.endpoint == 'auth.profile' %} is-active{% endif %}" href="{{ url_for('auth.profile') }}">Personal Information</a>
+              <a class="ribbon-sublink{% if request.endpoint and request.endpoint.startswith('income.') %} is-active{% endif %}" href="{{ url_for('income.overview') }}">Income Management</a>
+              <a class="ribbon-sublink{% if request.endpoint and request.endpoint.startswith('deductions.') %} is-active{% endif %}" href="{{ url_for('deductions.overview') }}">Deductions</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'workspace.document_scanner' %} is-active{% endif %}" href="{{ url_for('workspace.document_scanner') }}">Document Scanner</a>
+            </div>
+          </details>
+
+          <details class="ribbon-group{% if tax_active %} is-active{% endif %}">
+            <summary class="ribbon-group-toggle">
+              {{ icon('calculator', 16) }}<span>Planning Lab</span><span class="ribbon-caret" aria-hidden="true">&#9662;</span>
+            </summary>
+            <div class="ribbon-menu">
+              <a class="ribbon-sublink{% if request.endpoint == 'tax.calculator' %} is-active{% endif %}" href="{{ url_for('tax.calculator') }}">Tax Calculator</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'tax.comparison_view' %} is-active{% endif %}" href="{{ url_for('tax.comparison_view') }}">Regime Comparison</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'deductions.optimisation' %} is-active{% endif %}" href="{{ url_for('deductions.optimisation') }}">Action Plan</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'workspace.tax_simulator' %} is-active{% endif %}" href="{{ url_for('workspace.tax_simulator') }}">What-If Simulator</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'workspace.future_planning' %} is-active{% endif %}" href="{{ url_for('workspace.future_planning') }}">Future Planning</a>
+            </div>
+          </details>
+
+          <a class="ribbon-link{% if request.endpoint and request.endpoint.startswith('assistant.') %} is-active{% endif %}"
+             href="{{ url_for('assistant.chat_home') }}"
+             {% if request.endpoint and request.endpoint.startswith('assistant.') %}aria-current="page"{% endif %}>
+            {{ icon('chat', 16) }}<span>AI Assistant</span>
+          </a>
+
+          <details class="ribbon-group{% if res_active %} is-active{% endif %}">
+            <summary class="ribbon-group-toggle">
+              {{ icon('file', 16) }}<span>Resources</span><span class="ribbon-caret" aria-hidden="true">&#9662;</span>
+            </summary>
+            <div class="ribbon-menu">
+              <a class="ribbon-sublink{% if request.endpoint and request.endpoint.startswith('library.') %} is-active{% endif %}" href="{{ url_for('library.index') }}">Indian Tax Library</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'workspace.tax_reference' %} is-active{% endif %}" href="{{ url_for('workspace.tax_reference') }}">Tax Law Reference</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'workspace.tax_calendar' %} is-active{% endif %}" href="{{ url_for('workspace.tax_calendar') }}">Tax Calendar</a>
+            </div>
+          </details>
+
+          <details class="ribbon-group{% if rep_active %} is-active{% endif %}">
+            <summary class="ribbon-group-toggle">
+              {{ icon('chart', 16) }}<span>Reports</span><span class="ribbon-caret" aria-hidden="true">&#9662;</span>
+            </summary>
+            <div class="ribbon-menu">
+              <a class="ribbon-sublink{% if request.endpoint == 'reports.analytics_dashboard' %} is-active{% endif %}" href="{{ url_for('reports.analytics_dashboard') }}">Analytics Dashboard</a>
+              <a class="ribbon-sublink{% if request.endpoint == 'reports.history' %} is-active{% endif %}" href="{{ url_for('reports.history') }}">PDF Report History</a>
+            </div>
+          </details>
+
+          <a class="ribbon-link{% if request.endpoint in ['workspace.settings', 'auth.change_password'] %} is-active{% endif %}"
+             href="{{ url_for('workspace.settings') }}"
+             {% if request.endpoint in ['workspace.settings', 'auth.change_password'] %}aria-current="page"{% endif %}>
+            {{ icon('shield', 16) }}<span>Settings</span>
+          </a>
+        </div>
+      </nav>
+
+      {# Accessible Mobile / Tablet Slide-Over Drawer (<= 1023px only) #}
+      <aside class="app-sidebar" id="app-sidebar" aria-label="Mobile navigation">
+        <div class="sidebar-mobile-header">
+          <span class="sidebar-brand">ArthaLedger</span>
+          <button type="button" class="sidebar-close-btn" aria-label="Close navigation menu" data-sidebar-close>&times;</button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a class="sidebar-link{% if request.endpoint == 'workspace.dashboard' %} is-active{% endif %}" href="{{ url_for('workspace.dashboard') }}">
+            {{ icon('dashboard', 18) }}<span>Overview</span>
+          </a>
+
+          <details class="sidebar-group"{% if profile_active %} open{% endif %}>
+            <summary class="sidebar-group-toggle">{{ icon('user', 18) }}<span>Tax Profile</span></summary>
+            <div class="sidebar-sublist">
+              <a class="sidebar-sublink{% if request.endpoint == 'auth.profile' %} is-active{% endif %}" href="{{ url_for('auth.profile') }}">Personal Information</a>
+              <a class="sidebar-sublink{% if request.endpoint and request.endpoint.startswith('income.') %} is-active{% endif %}" href="{{ url_for('income.overview') }}">Income Management</a>
+              <a class="sidebar-sublink{% if request.endpoint and request.endpoint.startswith('deductions.') %} is-active{% endif %}" href="{{ url_for('deductions.overview') }}">Deductions</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'workspace.document_scanner' %} is-active{% endif %}" href="{{ url_for('workspace.document_scanner') }}">Document Scanner</a>
+            </div>
+          </details>
+
+          <details class="sidebar-group"{% if tax_active %} open{% endif %}>
+            <summary class="sidebar-group-toggle">{{ icon('calculator', 18) }}<span>Planning Lab</span></summary>
+            <div class="sidebar-sublist">
+              <a class="sidebar-sublink{% if request.endpoint == 'tax.calculator' %} is-active{% endif %}" href="{{ url_for('tax.calculator') }}">Tax Calculator</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'tax.comparison_view' %} is-active{% endif %}" href="{{ url_for('tax.comparison_view') }}">Regime Comparison</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'deductions.optimisation' %} is-active{% endif %}" href="{{ url_for('deductions.optimisation') }}">Action Plan</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'workspace.tax_simulator' %} is-active{% endif %}" href="{{ url_for('workspace.tax_simulator') }}">What-If Simulator</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'workspace.future_planning' %} is-active{% endif %}" href="{{ url_for('workspace.future_planning') }}">Future Planning</a>
+            </div>
+          </details>
+
+          <a class="sidebar-link{% if request.endpoint and request.endpoint.startswith('assistant.') %} is-active{% endif %}" href="{{ url_for('assistant.chat_home') }}">
+            {{ icon('chat', 18) }}<span>AI Assistant</span>
+          </a>
+
+          <details class="sidebar-group"{% if res_active %} open{% endif %}>
+            <summary class="sidebar-group-toggle">{{ icon('file', 18) }}<span>Resources</span></summary>
+            <div class="sidebar-sublist">
+              <a class="sidebar-sublink{% if request.endpoint and request.endpoint.startswith('library.') %} is-active{% endif %}" href="{{ url_for('library.index') }}">Indian Tax Library</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'workspace.tax_reference' %} is-active{% endif %}" href="{{ url_for('workspace.tax_reference') }}">Tax Law Reference</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'workspace.tax_calendar' %} is-active{% endif %}" href="{{ url_for('workspace.tax_calendar') }}">Tax Calendar</a>
+            </div>
+          </details>
+
+          <details class="sidebar-group"{% if rep_active %} open{% endif %}>
+            <summary class="sidebar-group-toggle">{{ icon('chart', 18) }}<span>Reports</span></summary>
+            <div class="sidebar-sublist">
+              <a class="sidebar-sublink{% if request.endpoint == 'reports.analytics_dashboard' %} is-active{% endif %}" href="{{ url_for('reports.analytics_dashboard') }}">Analytics Dashboard</a>
+              <a class="sidebar-sublink{% if request.endpoint == 'reports.history' %} is-active{% endif %}" href="{{ url_for('reports.history') }}">PDF Report History</a>
+            </div>
+          </details>
+
+          <a class="sidebar-link{% if request.endpoint in ['workspace.settings', 'auth.change_password'] %} is-active{% endif %}" href="{{ url_for('workspace.settings') }}">
+            {{ icon('shield', 18) }}<span>Settings</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-user">
+            <span class="sidebar-avatar" aria-hidden="true">{{ current_user.initials }}</span>
+            <div class="sidebar-user-meta">
+              <strong>{{ current_user.full_name }}</strong>
+              <span>{{ current_user.residential_status | replace('_', ' ') | title }}</span>
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary btn-sm btn-block">Sign Out</button>
+          </form>
+        </div>
+      </aside>
+
+      <main id="main-content" class="app-content" tabindex="-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <section class="flash-region" aria-live="polite" aria-label="Notifications">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category if category in ['info', 'success', 'warning', 'error'] else 'info' }}" role="status" data-alert>
+                  <span class="alert-message">{{ message }}</span>
+                  <button type="button" class="alert-close" aria-label="Dismiss message" data-alert-close>&times;</button>
+                </div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="site-footer" role="contentinfo">
+        <div class="container footer-inner">
+          <p class="footer-copy"><strong>ArthaLedger</strong> &mdash; {{ app_name }}</p>
+          <p class="footer-note">FY 2025–26 / AY 2026–27 &middot; Finance Act 2025 &middot; Informational estimates only.</p>
+        </div>
+      </footer>
+    </div>
+  {% else %}
+    <header class="site-header" role="banner">
+      <div class="container header-inner">
+        <a class="brand" href="{{ url_for('main.index') }}" aria-label="ArthaLedger home">
+          <img class="brand-logo" src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="" width="34" height="34">
+          <span class="brand-stack">
+            <span class="brand-wordmark">ArthaLedger</span>
+            <span class="brand-sub">Indian Tax Intelligence</span>
+          </span>
+        </a>
+        <div class="header-right">
+          <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle" data-theme-toggle aria-label="Toggle light and dark theme" title="Toggle theme">
+            {{ icon('moon', 18) }}
+          </button>
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="public-nav" aria-label="Toggle navigation menu" data-nav-toggle>
+            <span class="nav-toggle-bar" aria-hidden="true"></span>
+            <span class="nav-toggle-bar" aria-hidden="true"></span>
+            <span class="nav-toggle-bar" aria-hidden="true"></span>
+          </button>
+          <nav class="site-nav" id="public-nav" aria-label="Primary navigation" data-nav-menu>
+            <ul class="nav-list">
+              <li><a class="nav-link{% if request.endpoint == 'main.index' %} is-active{% endif %}" href="{{ url_for('main.index') }}">Overview</a></li>
+              <li><a class="nav-link" href="{{ url_for('main.index') }}#capabilities">Capabilities</a></li>
+              <li><a class="nav-link{% if request.endpoint == 'auth.login' %} is-active{% endif %}" href="{{ url_for('auth.login') }}">Sign In</a></li>
+              <li><a class="btn btn-primary nav-cta" href="{{ url_for('auth.register') }}">Start Planning</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="site-main" tabindex="-1">
+      <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <section class="flash-region" aria-live="polite" aria-label="Notifications">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category if category in ['info', 'success', 'warning', 'error'] else 'info' }}" role="status" data-alert>
+                  <span class="alert-message">{{ message }}</span>
+                  <button type="button" class="alert-close" aria-label="Dismiss message" data-alert-close>&times;</button>
+                </div>
+              {% endfor %}
+            </section>
+          {% endif %}
+        {% endwith %}
+
+        {{ self.content() }}
+      </div>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+      <div class="container footer-inner">
+        <p class="footer-copy"><strong>ArthaLedger</strong> &mdash; {{ app_name }}</p>
+        <p class="footer-note">FY 2025–26 / AY 2026–27 &middot; Educational estimates only &middot; Not affiliated with ITD India.</p>
+      </div>
+    </footer>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

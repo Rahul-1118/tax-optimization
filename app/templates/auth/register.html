@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account &mdash; ArthaLedger{% endblock %}
+
+{% block content %}
+<section class="auth-split" aria-labelledby="register-heading">
+  <aside class="auth-aside">
+    <div>
+      <span class="editorial-eyebrow" style="background:rgba(255,255,255,0.1); color:#f59e0b;">Private Taxpayer Workspace</span>
+      <h2>Start planning FY 2025–26 in minutes.</h2>
+      <p>Keep your salary, deductions, regime comparisons, and tax reports organised inside one editorial workspace built for privacy.</p>
+      <ul class="auth-points">
+        <li><span class="pt-num">01</span><span>Compare Old vs New Tax Regime side-by-side with full slab breakdowns.</span></li>
+        <li><span class="pt-num">02</span><span>Test raises and extra deductions in the non-mutating What-If Simulator.</span></li>
+        <li><span class="pt-num">03</span><span>Generate downloadable A4 PDF dossiers stored privately outside public static folders.</span></li>
+      </ul>
+    </div>
+    <p class="caption" style="color:#8d98aa;">No PAN, Aadhaar, or bank details required.</p>
+  </aside>
+
+  <div class="auth-form-pane">
+    <div class="auth-header">
+      <h1 id="register-heading" class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Set up your secure ArthaLedger profile to get started.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.register') }}" novalidate data-loading-form>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.full_name.label(class="form-label") }}
+        {{ form.full_name(
+            class="form-control",
+            placeholder="e.g. Aarav Sharma",
+            autocomplete="name",
+            aria_invalid="true" if form.full_name.errors else "false"
+        ) }}
+        {% for error in form.full_name.errors %}
+          <span class="form-error" role="alert">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(
+            class="form-control",
+            type="email",
+            placeholder="name@example.com",
+            autocomplete="email",
+            aria_invalid="true" if form.email.errors else "false"
+        ) }}
+        {% for error in form.email.errors %}
+          <span class="form-error" role="alert">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        <div class="password-field">
+          {{ form.password(
+              class="form-control",
+              placeholder="Minimum 8 characters",
+              autocomplete="new-password",
+              data_password_strength="register-strength",
+              aria_invalid="true" if form.password.errors else "false"
+          ) }}
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-toggle
+            aria-label="Show password"
+            aria-pressed="false"
+          >Show</button>
+        </div>
+        <span class="form-hint">
+          Use at least 8 characters with uppercase, lowercase, a digit, and a special character.
+        </span>
+        <div id="register-strength" class="strength-meter" aria-live="polite" hidden>
+          <span class="strength-label" data-strength-label></span>
+          <div class="strength-track"><div class="strength-bar" data-strength-bar></div></div>
+        </div>
+        {% for error in form.password.errors %}
+          <span class="form-error" role="alert">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.confirm_password.label(class="form-label") }}
+        <div class="password-field">
+          {{ form.confirm_password(
+              class="form-control",
+              placeholder="Re-enter your password",
+              autocomplete="new-password",
+              aria_invalid="true" if form.confirm_password.errors else "false"
+          ) }}
+          <button
+            type="button"
+            class="password-toggle"
+            data-password-toggle
+            aria-label="Show confirm password"
+            aria-pressed="false"
+          >Show</button>
+        </div>
+        {% for error in form.confirm_password.errors %}
+          <span class="form-error" role="alert">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-field" for="{{ form.accept_terms.id }}">
+          {{ form.accept_terms(aria_invalid="true" if form.accept_terms.errors else "false") }}
+          <span>I accept the Terms and Conditions and understand that PAN, Aadhaar, and bank details are not required.</span>
+        </label>
+        {% for error in form.accept_terms.errors %}
+          <span class="form-error" role="alert">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary btn-block", data_loading_text="Creating account...") }}
+      </div>
+    </form>
+
+    <p class="auth-footer">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

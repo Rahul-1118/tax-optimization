@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Analytics &amp; Reports ({{ analytics.fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ analytics.fy_label }} &middot; {{ analytics.ay_label }} &middot; {{ analytics.rules_version }}</span>
+    <h1 class="page-title">Tax Analytics Dashboard</h1>
+    <p class="page-lead">
+      Visualise your actual income, eligible deductions, Old vs New Regime tax liability, and
+      tax-saving opportunities. All figures come directly from the deterministic Phase 4 &amp; Phase 5 engines.
+    </p>
+  </div>
+  <div class="action-row">
+    <form method="post" action="{{ url_for('reports.generate_report') }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="fy" value="{{ selected_fy }}">
+      <button type="submit" class="btn btn-primary">Download / Generate PDF Report</button>
+    </form>
+    <a class="btn btn-secondary" href="{{ url_for('reports.history') }}">Report History</a>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Reports sections">
+  <a class="subnav-link is-active" href="{{ url_for('reports.analytics_dashboard', fy=selected_fy) }}" aria-current="page">Analytics Dashboard</a>
+  <a class="subnav-link" href="{{ url_for('reports.history') }}">Report History</a>
+  <a class="subnav-link" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}">Tax Comparison</a>
+</nav>
+
+<form method="get" action="{{ url_for('reports.analytics_dashboard') }}" class="filter-bar" role="search">
+  <div class="filter-group">
+    <label for="analytics-fy" class="form-label">Financial Year</label>
+    <select id="analytics-fy" name="fy" class="form-control filter-select" data-auto-submit>
+      {% for fy in financial_years %}
+        <option value="{{ fy.code }}"{% if fy.code == selected_fy %} selected{% endif %}>{{ fy.fy_label }} ({{ fy.ay_label }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary filter-submit">Refresh</button>
+</form>
+
+{% if not analytics.has_income_records %}
+  <div class="panel-card">
+    <div class="empty-state">
+      <p class="empty-title">No financial records entered for {{ analytics.fy_label }} yet.</p>
+      <p class="empty-text">Add income and deduction entries to generate real charts and downloadable PDF tax reports. No sample or fake values are shown.</p>
+      <div class="action-row">
+        <a class="btn btn-primary" href="{{ url_for('income.overview', fy=selected_fy) }}">Add Income</a>
+        <a class="btn btn-secondary" href="{{ url_for('deductions.overview', fy=selected_fy) }}">Add Deductions</a>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <section class="kpi-grid" aria-label="Verified financial summary cards">
+    <article class="kpi-card">
+      <span class="kpi-label">Gross Entered Income</span>
+      <strong class="kpi-value">{{ analytics.summary_cards.gross_income | inr(show_decimals=False) }}</strong>
+      <span class="kpi-note">Distinct from taxable income</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Eligible Deductions (Old / New)</span>
+      <strong class="kpi-value">{{ analytics.summary_cards.total_eligible_deductions_old | inr(show_decimals=False) }}</strong>
+      <span class="kpi-note">New Regime eligible: {{ analytics.summary_cards.total_eligible_deductions_new | inr(show_decimals=False) }}</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Old Regime Tax Liability</span>
+      <strong class="kpi-value">{{ analytics.summary_cards.old_tax_liability | inr(show_decimals=False) }}</strong>
+      <span class="kpi-note">Taxable: {{ analytics.summary_cards.old_taxable_income | inr(show_decimals=False) }}</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">New Regime Tax Liability</span>
+      <strong class="kpi-value">{{ analytics.summary_cards.new_tax_liability | inr(show_decimals=False) }}</strong>
+      <span class="kpi-note">Taxable: {{ analytics.summary_cards.new_taxable_income | inr(show_decimals=False) }}</span>
+    </article>
+    <article class="kpi-card kpi-card-highlight">
+      <span class="kpi-label">Lower Estimated Tax</span>
+      <strong class="kpi-value">{{ analytics.summary_cards.lower_tax_regime | upper }}</strong>
+      <span class="kpi-note">Est. difference: {{ analytics.summary_cards.estimated_savings | inr(show_decimals=False) }}</span>
+    </article>
+  </section>
+
+  <section class="split-panel" id="analytics-charts-root" data-fy="{{ selected_fy }}">
+    <div class="panel-card">
+      <h2 class="section-heading">Income Distribution</h2>
+      <div class="chart-wrapper"><canvas id="chartIncomeDoughnut" aria-label="Income distribution doughnut chart" role="img"></canvas></div>
+    </div>
+    <div class="panel-card">
+      <h2 class="section-heading">Old vs New Regime Tax Liability</h2>
+      <div class="chart-wrapper"><canvas id="chartRegimeComparison" aria-label="Old vs New Regime tax liability bar chart" role="img"></canvas></div>
+    </div>
+    <div class="panel-card">
+      <h2 class="section-heading">Income Category Comparison</h2>
+      <div class="chart-wrapper"><canvas id="chartIncomeBar" aria-label="Income category bar chart" role="img"></canvas></div>
+    </div>
+    <div class="panel-card">
+      <h2 class="section-heading">Deductions: Claimed vs Eligible (Old Regime)</h2>
+      {% if analytics.deduction_analytics.has_data %}
+        <div class="chart-wrapper"><canvas id="chartDeductionsBar" aria-label="Deduction claimed versus eligible bar chart" role="img"></canvas></div>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">No deductions recorded yet.</p>
+          <p class="empty-text">Add Section 80C, 80D, NPS, or HRA entries to visualise deduction utilisation.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if analytics.income_analytics.has_trend %}
+    <section class="panel-card mt-section">
+      <h2 class="section-heading">Multi-Year Recorded Income Trend</h2>
+      <div class="chart-wrapper"><canvas id="chartIncomeTrend" aria-label="Historical income trend line chart" role="img"></canvas></div>
+    </section>
+  {% endif %}
+
+  <section class="panel-card mt-section">
+    <h2 class="section-heading">Tax-Saving Opportunities (Educational)</h2>
+    {% if analytics.insights %}
+      <div class="foundation-grid">
+        {% for ins in analytics.insights %}
+          <article class="foundation-panel">
+            <span class="status-pill">{{ ins.section }}</span>
+            <h3 class="mt-small">{{ ins.title }}</h3>
+            <p><strong>Remaining limit:</strong> {{ ins.remaining_limit | inr(show_decimals=False) }}</p>
+            <p><strong>Est. Old Regime impact:</strong> {{ ins.potential_old_tax_saving | inr(show_decimals=False) }}</p>
+            <p class="mt-small">{{ ins.message }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="form-hint">No unused deduction insights remain for the currently entered data.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="notice-box mt-section" role="note">
+  <p><strong>Disclaimer:</strong> {{ disclaimer }}</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

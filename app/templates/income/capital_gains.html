@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_income_subnav, render_fy_filter, render_capital_gain_fields, render_delete_form %}
+
+{% block title %}Capital Gains ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Capital Gains Information</h1>
+    <p class="page-lead">
+      Record acquisition and sale details for capital assets. Your STCG/LTCG label is saved as
+      entered metadata only &mdash; authoritative holding-period and special-rate tax rules
+      will be applied in Phase 4.
+    </p>
+  </div>
+</section>
+
+{{ render_income_subnav('capital_gains', selected_fy) }}
+{{ render_fy_filter(financial_years, selected_fy, url_for('income.capital_gains')) }}
+
+<section class="panel-card">
+  <h2 class="section-heading">Add Capital Gain Entry</h2>
+  <form method="post" action="{{ url_for('income.capital_gains', fy=selected_fy) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    {{ render_capital_gain_fields(form) }}
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary", data_loading_text="Saving...") }}
+    </div>
+  </form>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Saved Capital Gain Entries ({{ selected_fy | fy_label }})</h2>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Asset</th>
+            <th scope="col">Entered Type</th>
+            <th scope="col">Dates</th>
+            <th scope="col" class="num-col">Sale Value (₹)</th>
+            <th scope="col" class="num-col">Raw Gain/Loss (₹)</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td>
+                <strong>{{ r.asset_description }}</strong>
+                <div class="table-subtext">{{ r.asset_category_label }}</div>
+              </td>
+              <td><span class="status-pill">{{ r.gain_type | upper }}</span></td>
+              <td>
+                <div class="table-subtext">Buy: {{ r.purchase_date.strftime("%d %b %Y") }}</div>
+                <div class="table-subtext">Sell: {{ r.sale_date.strftime("%d %b %Y") }} ({{ r.holding_period_days }}d)</div>
+              </td>
+              <td class="num-col">{{ r.sale_value | inr }}</td>
+              <td class="num-col">{{ r.raw_gain_loss | inr }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('income.record_detail', record_type='capital_gains', record_id=r.id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('income.edit_record', record_type='capital_gains', record_id=r.id) }}">Edit</a>
+                  {{ render_delete_form('capital_gains', r.id) }}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No capital gain records for {{ selected_fy | fy_label }}.</p>
+      <p class="empty-text">Record equity, mutual fund, property, or gold disposals above.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

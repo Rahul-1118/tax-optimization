@@ -1,0 +1,14 @@
+/*
+ * Primary Stylesheet Entry Point — Phase 8 Modular FinTech Design System
+ * Keeps :root reference token comment and imports all layers in strict cascade order.
+ */
+
+@import url("design-tokens.css");
+@import url("themes.css");
+@import url("typography.css");
+@import url("base.css");
+@import url("layout.css");
+@import url("components.css");
+@import url("utilities.css");
+@import url("animations.css");
+@import url("responsive.css");

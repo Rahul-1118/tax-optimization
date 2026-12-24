@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Calendar &amp; Deadlines (FY 2025–26) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">FY 2025–26 &middot; AY 2026–27</span>
+    <h1 class="page-title">Tax Calendar &amp; Compliance Deadlines</h1>
+    <p class="page-lead">
+      Standard statutory dates under the Income-tax Act, 1961. Displayed as in-app reference
+      reminders &mdash; automated email/push delivery is not currently configured.
+    </p>
+  </div>
+</section>
+
+<section class="panel-card">
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Due Date</th>
+          <th scope="col">Compliance Milestone</th>
+          <th scope="col">Provision</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in deadlines %}
+          {% set past = d.date < today_iso %}
+          <tr>
+            <td><strong>{{ d.display_date }}</strong></td>
+            <td>
+              <strong>{{ d.title }}</strong>
+              <div class="table-subtext">{{ d.note }}</div>
+            </td>
+            <td><span class="status-pill">{{ d.section }}</span></td>
+            <td>
+              <span class="status-pill{% if past %} status-pill-warn{% else %} status-pill-success{% endif %}">
+                {{ "Passed" if past else "Upcoming" }}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="notice-box mt-section" role="note">
+  <p>Always check official CBDT notifications on <a href="https://www.incometax.gov.in" target="_blank" rel="noopener noreferrer">incometax.gov.in</a> for any deadline extensions.</p>
+</div>
+{% endblock %}

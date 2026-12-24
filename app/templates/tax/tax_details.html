@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Calculation Details &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ calc.financial_year | fy_label }} &middot; {{ calc.financial_year | ay_label }} &middot; {{ calc.rules_version }}</span>
+    <h1 class="page-title">Saved Tax Calculation Breakdown</h1>
+    <p class="page-lead">
+      Calculated on {{ calc.created_at.strftime("%d %b %Y, %H:%M UTC") }}.
+      {{ breakdown.get("explanation", "") }}
+    </p>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-secondary" href="{{ url_for('tax.calculator', fy=calc.financial_year) }}">Recalculate</a>
+    <form method="post" action="{{ url_for('tax.delete_calculation', calc_id=calc.id) }}" class="inline-form" data-confirm-delete="Remove this saved tax calculation from history?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger-ghost">Delete</button>
+    </form>
+  </div>
+</section>
+
+{% if is_outdated %}
+  <div class="alert alert-warning" role="status">
+    <span class="alert-message">
+      <strong>Outdated Snapshot:</strong> Your profile or income records have changed since this calculation was saved. Run a fresh calculation to see updated figures.
+    </span>
+  </div>
+{% endif %}
+
+{% for warning in breakdown.get("warnings", []) %}
+  <div class="alert alert-warning" role="status"><span class="alert-message">{{ warning }}</span></div>
+{% endfor %}
+
+{% for flag in breakdown.get("unsupported_flags", []) %}
+  <div class="alert alert-error" role="alert"><span class="alert-message">{{ flag }}</span></div>
+{% endfor %}
+
+<section class="kpi-grid">
+  <article class="kpi-card{% if calc.lower_tax_regime == 'new' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">New Regime Liability</span>
+    <strong class="kpi-value">{{ calc.new_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ calc.new_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card{% if calc.lower_tax_regime == 'old' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">Old Regime Liability</span>
+    <strong class="kpi-value">{{ calc.old_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ calc.old_taxable_income | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Difference</span>
+    <strong class="kpi-value">{{ calc.tax_difference | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Lower: {{ calc.lower_tax_regime | upper }}</span>
+  </article>
+</section>
+
+<section class="split-panel">
+  {% for label, key in [("New Tax Regime (u/s 115BAC)", "new"), ("Old Tax Regime", "old")] %}
+    {% set r = breakdown.get(key, {}) %}
+    <div class="panel-card">
+      <h2 class="section-heading">{{ label }}</h2>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Slab</th>
+              <th scope="col" class="num-col">Rate</th>
+              <th scope="col" class="num-col">Taxable (₹)</th>
+              <th scope="col" class="num-col">Tax (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in r.get("slab_breakdown", []) %}
+              <tr>
+                <td>{{ s.label }}</td>
+                <td class="num-col">{{ s.rate_pct }}</td>
+                <td class="num-col">{{ s.taxable_amount | inr(show_decimals=False) }}</td>
+                <td class="num-col">{{ s.tax_amount | inr(show_decimals=False) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <dl class="detail-grid mt-small">
+        <div><dt>Special-Rate Tax (111A/112/112A)</dt><dd>{{ r.get("special_rate_tax_total", 0) | inr(show_decimals=False) }}</dd></div>
+        <div><dt>87A Rebate / Relief</dt><dd>{{ r.get("rebate_total_relief", 0) | inr(show_decimals=False) }}</dd></div>
+        <div><dt>Surcharge (net)</dt><dd>{{ r.get("surcharge_net", 0) | inr(show_decimals=False) }}</dd></div>
+        <div><dt>Cess (4%)</dt><dd>{{ r.get("cess", 0) | inr(show_decimals=False) }}</dd></div>
+        <div><dt>Final Liability (u/s 288B)</dt><dd><strong>{{ r.get("final_tax_liability", 0) | inr(show_decimals=False) }}</strong></dd></div>
+      </dl>
+      <p class="form-hint mt-small">{{ r.get("rebate_explanation", "") }} {{ r.get("surcharge_explanation", "") }}</p>
+    </div>
+  {% endfor %}
+</section>
+
+<div class="form-actions">
+  <a class="btn btn-ghost" href="{{ url_for('tax.history') }}">&larr; Back to History</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Document Scanner (Integration Ready) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill status-pill-warn">OCR Backend Pending</span>
+    <h1 class="page-title">AI Document Scanner</h1>
+    <p class="page-lead">
+      Upload interface prepared for Form 16, salary slips, and investment proof extraction.
+      <strong>Automated OCR extraction is not yet implemented on the backend.</strong>
+    </p>
+  </div>
+</section>
+
+<div class="alert alert-warning" role="status">
+  <span class="alert-message">
+    <strong>Integration Notice:</strong> No OCR engine is active in this build. Files are
+    <strong>not uploaded, stored, or automatically saved</strong>, and no fake extracted values
+    will be shown. Please enter verified figures manually via Income or Deduction Management until
+    the OCR service is integrated.
+  </span>
+</div>
+
+<section class="split-panel">
+  <div class="panel-card">
+    <h2 class="section-heading">Supported Document Types (Planned)</h2>
+    <ul class="checklist">
+      <li class="checklist-item"><span class="status-pill">Planned</span><span><strong>Form 16 (Part A &amp; B)</strong> &mdash; Employer salary &amp; TDS summary</span></li>
+      <li class="checklist-item"><span class="status-pill">Planned</span><span><strong>Monthly Salary Slips</strong> &mdash; Basic, DA, HRA &amp; allowances</span></li>
+      <li class="checklist-item"><span class="status-pill">Planned</span><span><strong>Investment Proofs</strong> &mdash; 80C / 80D / NPS receipts</span></li>
+    </ul>
+    <div class="quick-links">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('income.salary') }}">Enter Salary Manually</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('deductions.add_deduction') }}">Enter Deduction Manually</a>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <h2 class="section-heading">Verification Workflow (Disabled Until OCR Active)</h2>
+    <div class="empty-state">
+      <p class="empty-title">Document Upload Disabled</p>
+      <p class="empty-text">
+        When the OCR backend is added, extracted fields will appear here for mandatory
+        field-by-field review and confirmation before any income or deduction record is saved.
+      </p>
+      <button type="button" class="btn btn-secondary" disabled>Upload Document (OCR Unavailable)</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

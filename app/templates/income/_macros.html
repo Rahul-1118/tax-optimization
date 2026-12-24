@@ -1,0 +1,183 @@
+{% macro render_field(field, hint=None, input_type=None, placeholder=None, extra_attrs=None) %}
+  <div class="form-group">
+    {{ field.label(class="form-label") }}
+    {% set kwargs = {"class": "form-control", "aria_invalid": "true" if field.errors else "false"} %}
+    {% if input_type %}
+      {% set _ = kwargs.update({"type": input_type}) %}
+    {% endif %}
+    {% if placeholder %}
+      {% set _ = kwargs.update({"placeholder": placeholder}) %}
+    {% endif %}
+    {% if extra_attrs %}
+      {% set _ = kwargs.update(extra_attrs) %}
+    {% endif %}
+    {{ field(**kwargs) }}
+    {% if hint %}
+      <span class="form-hint">{{ hint }}</span>
+    {% endif %}
+    {% for error in field.errors %}
+      <span class="form-error" role="alert">{{ error }}</span>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro render_income_subnav(active_tab, selected_fy) %}
+  <nav class="subnav" aria-label="Income management sections">
+    <a class="subnav-link{% if active_tab == 'overview' %} is-active{% endif %}"
+       href="{{ url_for('income.overview', fy=selected_fy) }}"
+       {% if active_tab == 'overview' %}aria-current="page"{% endif %}>
+      Overview
+    </a>
+    <a class="subnav-link{% if active_tab == 'salary' %} is-active{% endif %}"
+       href="{{ url_for('income.salary', fy=selected_fy) }}"
+       {% if active_tab == 'salary' %}aria-current="page"{% endif %}>
+      Salary
+    </a>
+    <a class="subnav-link{% if active_tab == 'other' %} is-active{% endif %}"
+       href="{{ url_for('income.other', fy=selected_fy) }}"
+       {% if active_tab == 'other' %}aria-current="page"{% endif %}>
+      Other Income
+    </a>
+    <a class="subnav-link{% if active_tab == 'house_property' %} is-active{% endif %}"
+       href="{{ url_for('income.house_property', fy=selected_fy) }}"
+       {% if active_tab == 'house_property' %}aria-current="page"{% endif %}>
+      House Property
+    </a>
+    <a class="subnav-link{% if active_tab == 'capital_gains' %} is-active{% endif %}"
+       href="{{ url_for('income.capital_gains', fy=selected_fy) }}"
+       {% if active_tab == 'capital_gains' %}aria-current="page"{% endif %}>
+      Capital Gains
+    </a>
+  </nav>
+{% endmacro %}
+
+{% macro render_fy_filter(financial_years, selected_fy, action_url, category_filter=None) %}
+  <form method="get" action="{{ action_url }}" class="filter-bar" role="search" aria-label="Filter by financial year">
+    <div class="filter-group">
+      <label for="fy-select" class="form-label">Financial Year</label>
+      <select id="fy-select" name="fy" class="form-control filter-select" data-auto-submit>
+        {% for fy in financial_years %}
+          <option value="{{ fy.code }}"{% if fy.code == selected_fy %} selected{% endif %}>
+            {{ fy.fy_label }} ({{ fy.ay_label }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if category_filter is not none %}
+      <div class="filter-group">
+        <label for="category-select" class="form-label">Category</label>
+        <select id="category-select" name="category" class="form-control filter-select" data-auto-submit>
+          <option value="all"{% if category_filter == 'all' %} selected{% endif %}>All Categories</option>
+          <option value="salary"{% if category_filter == 'salary' %} selected{% endif %}>Salary Income</option>
+          <option value="other"{% if category_filter == 'other' %} selected{% endif %}>Other Income</option>
+          <option value="house_property"{% if category_filter == 'house_property' %} selected{% endif %}>House Property</option>
+          <option value="capital_gains"{% if category_filter == 'capital_gains' %} selected{% endif %}>Capital Gains</option>
+        </select>
+      </div>
+    {% endif %}
+    <button type="submit" class="btn btn-secondary filter-submit">Apply</button>
+  </form>
+{% endmacro %}
+
+{% macro render_delete_form(record_type, record_id, label="Delete") %}
+  <form method="post"
+        action="{{ url_for('income.delete_record', record_type=record_type, record_id=record_id) }}"
+        class="inline-form"
+        data-confirm-delete="Are you sure you want to delete this income record? This action cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger-ghost">{{ label }}</button>
+  </form>
+{% endmacro %}
+
+{% macro render_salary_form_fields(form) %}
+  <div class="form-grid">
+    {{ render_field(form.financial_year) }}
+    {{ render_field(form.salary_frequency) }}
+    {{ render_field(form.employer_name, placeholder="e.g. Acme Technologies Pvt Ltd") }}
+    <div class="form-grid-nested">
+      {{ render_field(form.employment_start_date, input_type="date") }}
+      {{ render_field(form.employment_end_date, input_type="date") }}
+    </div>
+  </div>
+
+  <fieldset class="fieldset-panel">
+    <legend class="fieldset-legend">Salary Components (included in Gross Salary)</legend>
+    <div class="form-grid form-grid-3">
+      {{ render_field(form.basic_salary, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.dearness_allowance, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.hra, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.special_allowance, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.other_allowances, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.bonus, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.commission, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.perquisites, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+      {{ render_field(form.other_salary_components, input_type="number", extra_attrs={"step": "0.01", "min": "0", "data-salary-component": ""}) }}
+    </div>
+  </fieldset>
+
+  <fieldset class="fieldset-panel">
+    <legend class="fieldset-legend">Employer Contributions (tracked separately)</legend>
+    <div class="form-grid">
+      {{ render_field(
+          form.employer_contributions,
+          input_type="number",
+          hint="EPF/NPS/superannuation employer contributions are kept separate from gross salary components to prevent double-counting.",
+          extra_attrs={"step": "0.01", "min": "0", "data-employer-contribution": ""}
+      ) }}
+      {{ render_field(form.notes, placeholder="Optional context (e.g. partial-year joiner, Form 16 reference)") }}
+    </div>
+  </fieldset>
+
+  <div class="live-summary" data-salary-summary aria-live="polite">
+    <div class="live-summary-item">
+      <span class="live-summary-label">Gross Salary (excl. employer contrib.)</span>
+      <strong class="live-summary-value" data-gross-salary-out>₹0.00</strong>
+    </div>
+    <div class="live-summary-item">
+      <span class="live-summary-label">Employer Contributions (separate)</span>
+      <strong class="live-summary-value" data-emp-contrib-out>₹0.00</strong>
+    </div>
+    <div class="live-summary-item">
+      <span class="live-summary-label">Combined Entered Package</span>
+      <strong class="live-summary-value" data-combined-out>₹0.00</strong>
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro render_other_income_fields(form) %}
+  <div class="form-grid">
+    {{ render_field(form.financial_year) }}
+    {{ render_field(form.category, hint="Each category is stored separately for accurate tax rules in Phase 4.") }}
+    {{ render_field(form.source_name, placeholder="e.g. HDFC Savings Account, Infosys Dividend") }}
+    {{ render_field(form.amount, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+  </div>
+  {{ render_field(form.description, placeholder="Optional details about this income source") }}
+{% endmacro %}
+
+{% macro render_house_property_fields(form) %}
+  <div class="form-grid">
+    {{ render_field(form.financial_year) }}
+    {{ render_field(form.property_description, placeholder="e.g. 2BHK Flat, Indiranagar Bengaluru") }}
+    {{ render_field(form.property_type) }}
+    {{ render_field(form.property_usage) }}
+    {{ render_field(form.ownership_share, input_type="number", hint="Enter a value greater than 0% up to 100%.", extra_attrs={"step": "0.01", "min": "0.01", "max": "100"}) }}
+    {{ render_field(form.gross_annual_rent, input_type="number", hint="Gross rent entered before municipal taxes or standard deduction.", extra_attrs={"step": "0.01", "min": "0"}) }}
+    {{ render_field(form.municipal_taxes_paid, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+    {{ render_field(form.home_loan_interest, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+  </div>
+{% endmacro %}
+
+{% macro render_capital_gain_fields(form) %}
+  <div class="form-grid">
+    {{ render_field(form.financial_year) }}
+    {{ render_field(form.gain_type, hint="Stored as entered metadata; final STCG/LTCG tax treatment is computed in Phase 4.") }}
+    {{ render_field(form.asset_category) }}
+    {{ render_field(form.asset_description, placeholder="e.g. Nifty 50 Index Fund units") }}
+    {{ render_field(form.purchase_date, input_type="date") }}
+    {{ render_field(form.sale_date, input_type="date") }}
+    {{ render_field(form.purchase_value, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+    {{ render_field(form.sale_value, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+    {{ render_field(form.eligible_expenses, input_type="number", hint="Brokerage, stamp duty, or transfer costs.", extra_attrs={"step": "0.01", "min": "0"}) }}
+  </div>
+  {{ render_field(form.acquisition_info, placeholder="Optional notes on acquisition mode (e.g. inherited, bonus shares, gifted)") }}
+{% endmacro %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_field %}
+
+{% block title %}Tax Optimisation ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Tax Optimisation &amp; Scenario Comparison</h1>
+    <p class="page-lead">
+      Explore unused deduction limits and test temporary deduction scenarios using the Phase 4
+      calculation engine. Scenario inputs <strong>never modify</strong> your saved records.
+    </p>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Deduction management sections">
+  <a class="subnav-link" href="{{ url_for('deductions.overview', fy=selected_fy) }}">Overview</a>
+  <a class="subnav-link" href="{{ url_for('deductions.add_deduction', fy=selected_fy) }}">Add Deduction</a>
+  <a class="subnav-link is-active" href="{{ url_for('deductions.optimisation', fy=selected_fy) }}" aria-current="page">Tax Optimisation &amp; Scenarios</a>
+  <a class="subnav-link" href="{{ url_for('tax.comparison_view', fy=selected_fy) }}">Regime Comparison</a>
+</nav>
+
+<section class="kpi-grid">
+  <article class="kpi-card{% if report.baseline.lower_tax_regime == 'old' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">Current Old Regime Tax</span>
+    <strong class="kpi-value">{{ report.baseline.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Eligible deductions: {{ report.deduction_summary.total_eligible_old | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card{% if report.baseline.lower_tax_regime == 'new' %} kpi-card-highlight{% endif %}">
+    <span class="kpi-label">Current New Regime Tax</span>
+    <strong class="kpi-value">{{ report.baseline.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Eligible deductions: {{ report.deduction_summary.total_eligible_new | inr(show_decimals=False) }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Current Difference</span>
+    <strong class="kpi-value">{{ report.baseline.tax_difference | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Lower: {{ report.baseline.lower_tax_regime | upper }}</span>
+  </article>
+</section>
+
+<section class="panel-card">
+  <h2 class="section-heading">Unused Deduction Headroom (Educational Insights)</h2>
+  {% if report.insights %}
+    <div class="foundation-grid">
+      {% for insight in report.insights %}
+        <article class="foundation-panel">
+          <span class="status-pill">{{ insight.section }}</span>
+          <h3 class="mt-small">{{ insight.title }}</h3>
+          <p><strong>Remaining limit:</strong> {{ insight.remaining_limit | inr(show_decimals=False) }}</p>
+          <p><strong>Est. Old Regime tax impact:</strong> {{ insight.potential_old_tax_saving | inr(show_decimals=False) }}</p>
+          <p class="mt-small">{{ insight.message }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No unused deduction insights to show right now.</p>
+      <p class="empty-text">Ensure you have added income records for {{ selected_fy | fy_label }} to evaluate tax-saving impact.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Temporary Deduction Scenario Comparison</h2>
+  <p class="section-lead">
+    Enter hypothetical additional eligible deductions below to preview how they affect both regimes.
+    Nothing entered here is saved to the database.
+  </p>
+
+  <form method="post" action="{{ url_for('deductions.optimisation', fy=selected_fy) }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-grid form-grid-3">
+      {{ render_field(form.extra_80c, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.extra_80d, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.extra_80ccd_1b, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.extra_80ccd_2, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.extra_hra, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.extra_other, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+    </div>
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary") }}
+    </div>
+  </form>
+
+  {% if report.scenario_applied and report.scenario_comparison %}
+    <div class="notice-box mt-section">
+      <p><strong>Temporary Scenario Result (Not Saved):</strong> {{ report.scenario_comparison.explanation }}</p>
+      <p>
+        Old Regime Tax: <strong>{{ report.scenario_comparison.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+        (change: {{ report.scenario_old_saving | inr(show_decimals=False) }} saved) &nbsp;|&nbsp;
+        New Regime Tax: <strong>{{ report.scenario_comparison.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+        (change: {{ report.scenario_new_saving | inr(show_decimals=False) }} saved)
+      </p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

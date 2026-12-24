@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Tax Calculation History &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Audit Trail</span>
+    <h1 class="page-title">Tax Calculation History</h1>
+    <p class="page-lead">
+      Point-in-time snapshots saved for your account. Outdated calculations are clearly flagged
+      whenever your profile or income records change.
+    </p>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Tax calculation sections">
+  <a class="subnav-link" href="{{ url_for('tax.calculator') }}">Calculator</a>
+  <a class="subnav-link" href="{{ url_for('tax.comparison_view') }}">Old vs New Comparison</a>
+  <a class="subnav-link is-active" href="{{ url_for('tax.history') }}" aria-current="page">Calculation History</a>
+</nav>
+
+<section class="panel-card">
+  {% if calculations %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">FY / AY</th>
+            <th scope="col" class="num-col">Old Regime</th>
+            <th scope="col" class="num-col">New Regime</th>
+            <th scope="col">Lower Regime</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in calculations %}
+            {% set stale = current_fingerprints.get(c.financial_year) != c.source_fingerprint %}
+            <tr>
+              <td>{{ c.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+              <td>{{ c.financial_year | fy_label }}<div class="table-subtext">{{ c.financial_year | ay_label }}</div></td>
+              <td class="num-col">{{ c.old_tax_liability | inr(show_decimals=False) }}</td>
+              <td class="num-col">{{ c.new_tax_liability | inr(show_decimals=False) }}</td>
+              <td><span class="status-pill">{{ c.lower_tax_regime | upper }}</span></td>
+              <td>
+                {% if stale %}
+                  <span class="status-pill status-pill-warn">Outdated</span>
+                {% else %}
+                  <span class="status-pill">Current</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('tax.tax_details', calc_id=c.id) }}">Details</a>
+                  <form method="post" action="{{ url_for('tax.delete_calculation', calc_id=c.id) }}" class="inline-form" data-confirm-delete="Delete this saved tax calculation?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-ghost">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No saved tax calculations yet.</p>
+      <p class="empty-text">Run a calculation to store your first FY 2025–26 comparison snapshot.</p>
+      <a class="btn btn-primary" href="{{ url_for('tax.calculator') }}">Open Tax Calculator</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

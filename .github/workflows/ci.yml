@@ -1,0 +1,58 @@
+name: CI Checks (Staging Gate)
+
+# Automated validation only — does NOT auto-deploy to production.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLASK_ENV: testing
+      LOG_TO_FILE: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify dependency integrity
+        run: pip check
+
+      - name: Run automated pytest suite
+        run: pytest
+
+      - name: Validate production & staging configuration guards
+        run: |
+          python -c "from app import create_app; \
+          create_app('staging', {'SECRET_KEY': 'ci-only-dummy-staging-key-not-used-in-prod-123456', 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:', 'LOG_TO_FILE': False}); \
+          create_app('production', {'SECRET_KEY': 'ci-only-dummy-prod-key-not-used-in-prod-123456789', 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:', 'LOG_TO_FILE': False}); \
+          print('Staging/Production config validation OK')"
+
+      - name: Run SQLite backup/restore smoke test (isolated temp dir)
+        run: |
+          python -c "import pathlib, tempfile; from app import create_app; from app.extensions import db; from scripts.db_backup import backup_sqlite, restore_and_verify; \
+          td = pathlib.Path(tempfile.mkdtemp()); src = td / 'src.db'; bkp = td / 'bkp.db'; rst = td / 'rst.db'; \
+          a = create_app('testing', {'SQLALCHEMY_DATABASE_URI': f'sqlite:///{src.as_posix()}'}); \
+          a.app_context().push(); db.session.remove(); db.engine.dispose(); \
+          backup_sqlite(src, bkp); res = restore_and_verify(bkp, rst); print('Backup/Restore OK:', res)"
+
+      - name: Advisory dependency vulnerability scan (informational)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt

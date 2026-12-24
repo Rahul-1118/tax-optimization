@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_income_subnav, render_fy_filter, render_house_property_fields, render_delete_form %}
+
+{% block title %}House Property Income ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">House Property / Rental Income</h1>
+    <p class="page-lead">
+      Capture gross annual rent, municipal taxes paid, ownership share, and home-loan interest
+      separately. Final taxable house-property income (including statutory deductions and caps)
+      will be calculated in Phase 4.
+    </p>
+  </div>
+</section>
+
+{{ render_income_subnav('house_property', selected_fy) }}
+{{ render_fy_filter(financial_years, selected_fy, url_for('income.house_property')) }}
+
+<section class="panel-card">
+  <h2 class="section-heading">Add Property Record</h2>
+  <form method="post" action="{{ url_for('income.house_property', fy=selected_fy) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    {{ render_house_property_fields(form) }}
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary", data_loading_text="Saving...") }}
+    </div>
+  </form>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Saved Properties ({{ selected_fy | fy_label }})</h2>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Property</th>
+            <th scope="col">Usage</th>
+            <th scope="col" class="num-col">Share</th>
+            <th scope="col" class="num-col">Gross Rent (₹)</th>
+            <th scope="col" class="num-col">Your Share (₹)</th>
+            <th scope="col" class="num-col">Loan Interest (₹)</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td>
+                <strong>{{ r.property_description }}</strong>
+                <div class="table-subtext">{{ r.property_type_label }}</div>
+              </td>
+              <td><span class="status-pill">{{ r.property_usage_label }}</span></td>
+              <td class="num-col">{{ r.ownership_share }}%</td>
+              <td class="num-col">{{ r.gross_annual_rent | inr }}</td>
+              <td class="num-col">{{ r.gross_rent_share | inr }}</td>
+              <td class="num-col">{{ r.home_loan_interest | inr }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('income.record_detail', record_type='house_property', record_id=r.id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('income.edit_record', record_type='house_property', record_id=r.id) }}">Edit</a>
+                  {{ render_delete_form('house_property', r.id) }}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No house property records for {{ selected_fy | fy_label }}.</p>
+      <p class="empty-text">Add self-occupied, let-out, or deemed let-out properties using the form above.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

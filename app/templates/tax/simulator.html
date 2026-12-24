@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}What-If Tax Simulator ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Temporary Scenarios &middot; Deterministic Engine</span>
+    <h1 class="page-title">Advanced What-If Tax Simulator</h1>
+    <p class="page-lead">
+      Test temporary salary and deduction adjustments using the Phase 4 Python tax engine.
+      Nothing you enter here modifies your saved profile, income, or deduction records.
+    </p>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <span class="kpi-label">Baseline Old Regime Tax</span>
+    <strong class="kpi-value">{{ baseline.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Baseline New Regime Tax</span>
+    <strong class="kpi-value">{{ baseline.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+  </article>
+  <article class="kpi-card kpi-card-highlight">
+    <span class="kpi-label">Simulated Old Tax</span>
+    <strong class="kpi-value" id="sim-old-tax">{{ baseline.old_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+  </article>
+  <article class="kpi-card kpi-card-highlight">
+    <span class="kpi-label">Simulated New Tax</span>
+    <strong class="kpi-value" id="sim-new-tax">{{ baseline.new_result.final_tax_liability | inr(show_decimals=False) }}</strong>
+  </article>
+</section>
+
+<section class="panel-card">
+  <h2 class="section-heading">Adjust Temporary Scenario Inputs</h2>
+  <form id="simulator-form" data-fy="{{ selected_fy }}">
+    <div class="form-grid form-grid-3">
+      <div class="form-group">
+        <label class="form-label" for="sim-delta-salary">Salary Change (+ / &minus; ₹)</label>
+        <input id="sim-delta-salary" name="delta_salary" type="number" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-other">Additional Other Income (₹)</label>
+        <input id="sim-extra-other" name="extra_other_income" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-80c">Additional 80C (₹)</label>
+        <input id="sim-extra-80c" name="extra_80c" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-80d">Additional 80D (₹)</label>
+        <input id="sim-extra-80d" name="extra_80d" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-80ccd1b">Additional 80CCD(1B) NPS (₹)</label>
+        <input id="sim-extra-80ccd1b" name="extra_80ccd_1b" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-80ccd2">Additional 80CCD(2) Employer NPS (₹)</label>
+        <input id="sim-extra-80ccd2" name="extra_80ccd_2" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sim-extra-hra">Additional Eligible HRA (₹)</label>
+        <input id="sim-extra-hra" name="extra_hra" type="number" min="0" step="1000" value="0" class="form-control">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="sim-run-btn">Run Simulation</button>
+      <button type="button" class="btn btn-secondary" id="sim-save-btn">Pin Scenario to Compare</button>
+      <button type="reset" class="btn btn-ghost" id="sim-reset-btn">Reset</button>
+    </div>
+  </form>
+
+  <div class="notice-box mt-small" id="sim-result-box" hidden>
+    <p id="sim-summary-text"></p>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Pinned Scenarios (Browser Session Only)</h2>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Scenario</th>
+          <th scope="col" class="num-col">Old Tax</th>
+          <th scope="col" class="num-col">New Tax</th>
+          <th scope="col">Lower</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody id="sim-pinned-body">
+        <tr id="sim-pinned-empty"><td colspan="5" class="caption">No scenarios pinned yet. Run a simulation and click "Pin Scenario to Compare".</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/simulator.js') }}" defer></script>
+{% endblock %}

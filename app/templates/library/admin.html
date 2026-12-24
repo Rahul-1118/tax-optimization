@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Resource Manager &mdash; Indian Tax Library{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill status-pill-warn">Administrator Only</span>
+    <h1 class="page-title">Library Resource Management</h1>
+    <p class="page-lead">
+      Add, verify, archive, and re-index Indian Tax Library documents. Newly added resources
+      always default to <strong>Pending Verification</strong>.
+    </p>
+  </div>
+  <div class="action-row">
+    <form method="post" action="{{ url_for('library.admin_reindex') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Re-Index RAG Knowledge Base</button>
+    </form>
+    <a class="btn btn-secondary" href="{{ url_for('library.index') }}">View Library</a>
+  </div>
+</section>
+
+<section class="panel-card" style="margin-bottom:var(--space-5);">
+  <h2 class="section-heading">Add New Resource</h2>
+  <form method="post" action="{{ url_for('library.admin_manage') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="res-title">Title *</label>
+        <input id="res-title" name="title" class="form-control" required maxlength="220">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-cat">Category *</label>
+        <select id="res-cat" name="category" class="form-control" required>
+          {% for val, label in categories %}
+            <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-org">Organisation *</label>
+        <input id="res-org" name="organisation" class="form-control" required maxlength="160">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-url">Official URL *</label>
+        <input id="res-url" name="source_url" type="url" class="form-control" required placeholder="https://incometaxindia.gov.in">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-fy">Applicable Year</label>
+        <select id="res-fy" name="applicable_fy" class="form-control">
+          <option value="2025-26">FY 2025–26</option>
+          <option value="2026-27">Tax Year 2026–27</option>
+          <option value="all">All Years</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-fw">Legal Framework</label>
+        <input id="res-fw" name="legal_framework" class="form-control" value="Income-tax Act, 1961">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="res-desc">Description *</label>
+      <textarea id="res-desc" name="description" class="form-control" rows="2" required></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Add as Pending Verification</button>
+  </form>
+</section>
+
+<section class="panel-card">
+  <h2 class="section-heading">All Resources ({{ resources|length }})</h2>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr><th>Title</th><th>Year / Framework</th><th>Status</th><th>Update Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in resources %}
+          <tr>
+            <td><strong>{{ r.title }}</strong><div class="table-subtext">{{ r.organisation }}</div></td>
+            <td>{{ r.applicable_fy }}<div class="table-subtext">{{ r.legal_framework }}</div></td>
+            <td><span class="status-pill{% if r.verification_status == 'verified_official' %} status-pill-success{% else %} status-pill-warn{% endif %}">{{ r.status_label }}</span></td>
+            <td>
+              <form method="post" action="{{ url_for('library.admin_update_status', resource_id=r.id) }}" style="display:flex; gap:0.3rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="verification_status" class="form-control form-control-sm" aria-label="Verification status for {{ r.title }}">
+                  {% for val, label in statuses %}
+                    <option value="{{ val }}"{% if r.verification_status == val %} selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Overview ({{ analytics.fy_label }}) &mdash; ArthaLedger{% endblock %}
+
+{% block content %}
+<section class="briefing-banner" aria-labelledby="briefing-heading">
+  <div>
+    <span class="editorial-eyebrow" style="background:rgba(255,255,255,0.1); color:#f59e0b;">{{ analytics.fy_label }} &middot; {{ analytics.ay_label }} &middot; Executive Briefing</span>
+    <h1 id="briefing-heading" class="briefing-title">Good to see you, {{ current_user.full_name }}</h1>
+    <p>
+      {% if analytics.summary_cards.lower_tax_regime == 'new' %}
+        Based on your current records, the <strong>New Regime u/s 115BAC</strong> yields the lower estimated tax liability.
+      {% elif analytics.summary_cards.lower_tax_regime == 'old' %}
+        Based on your current records, the <strong>Old Regime</strong> yields the lower estimated tax liability.
+      {% else %}
+        Add your income and deduction records to unlock a personalised Old vs New Regime comparison.
+      {% endif %}
+    </p>
+    <div class="action-row">
+      <a class="btn btn-primary nav-cta" href="{{ url_for('tax.calculator', fy=selected_fy) }}">Open Tax Calculator</a>
+      <a class="btn btn-ghost" style="color:#fff; border:1px solid rgba(255,255,255,0.25);" href="{{ url_for('assistant.chat_home') }}">Ask AI Assistant</a>
+    </div>
+  </div>
+  <div class="briefing-ring" style="--score: {{ readiness.score }};" role="img" aria-label="Tax readiness score {{ readiness.score }} percent">
+    <div class="briefing-ring-inner">
+      <strong>{{ readiness.score }}%</strong>
+      <span>Readiness</span>
+    </div>
+  </div>
+</section>
+
+<section class="metrics-strip" aria-label="Financial overview metrics">
+  <div class="metric-cell">
+    <span class="metric-label">Gross Entered Income</span>
+    <strong class="briefing-metric-value">{{ analytics.summary_cards.gross_income | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note"><a href="{{ url_for('income.overview', fy=selected_fy) }}">Manage ledger &rarr;</a></span>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">Eligible Deductions (Old)</span>
+    <strong class="briefing-metric-value">{{ analytics.summary_cards.total_eligible_deductions_old | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">New eligible: {{ analytics.summary_cards.total_eligible_deductions_new | inr(show_decimals=False) }}</span>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">Old Regime Tax</span>
+    <strong class="briefing-metric-value">{{ analytics.summary_cards.old_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ analytics.summary_cards.old_taxable_income | inr(show_decimals=False) }}</span>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">New Regime Tax</span>
+    <strong class="briefing-metric-value">{{ analytics.summary_cards.new_tax_liability | inr(show_decimals=False) }}</strong>
+    <span class="kpi-note">Taxable: {{ analytics.summary_cards.new_taxable_income | inr(show_decimals=False) }}</span>
+  </div>
+</section>
+
+<section class="workspace-asymmetric">
+  <div class="stack-col" style="display:flex; flex-direction:column; gap: var(--space-5);">
+    <div class="panel-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-2); margin-bottom:var(--space-3);">
+        <h2 class="section-heading" style="margin:0;">Readiness Checklist</h2>
+        <span class="caption">{{ readiness.score }} / 100 pts</span>
+      </div>
+      <div class="progress-track" style="margin-bottom:var(--space-4);">
+        <div class="progress-fill" style="width: {{ readiness.score }}%"></div>
+      </div>
+      <ul class="checklist">
+        {% for label, done, pts in readiness.checks %}
+          <li class="checklist-item{% if done %} is-done{% endif %}">
+            <span class="status-pill{% if done %} status-pill-success{% else %} status-pill-warn{% endif %}">{{ "Done" if done else "Pending" }}</span>
+            <span>{{ label }}</span>
+            <span class="caption">(+{{ pts }} pts)</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="quick-links">
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.profile') }}">Update Profile</a>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('income.overview', fy=selected_fy) }}">Add Income</a>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('deductions.add_deduction', fy=selected_fy) }}">Add Deduction</a>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h2 class="section-heading">Tax-Saving Action Plan Preview</h2>
+      {% if analytics.insights %}
+        {% for ins in analytics.insights[:2] %}
+          <div class="notice-box">
+            <p><strong>{{ ins.title }}</strong> &mdash; Remaining: <span class="money">{{ ins.remaining_limit | inr(show_decimals=False) }}</span></p>
+            <p class="caption">{{ ins.message }}</p>
+          </div>
+        {% endfor %}
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('deductions.optimisation', fy=selected_fy) }}">View Full Action Plan</a>
+      {% else %}
+        <p class="form-hint">Enter income details to unlock personalised unused-limit insights.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack-col" style="display:flex; flex-direction:column; gap: var(--space-5);">
+    <div class="panel-card">
+      <h2 class="section-heading">FY 2025–26 Compliance Timeline</h2>
+      <ol class="timeline-list">
+        {% for d in deadlines %}
+          <li class="timeline-item">
+            <div class="timeline-date">{{ d.display_date }}</div>
+            <div><strong>{{ d.title }}</strong></div>
+            <div class="table-subtext">{{ d.section }}</div>
+          </li>
+        {% endfor %}
+      </ol>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('workspace.tax_calendar') }}">Open Full Tax Calendar &rarr;</a>
+    </div>
+
+    <div class="panel-card">
+      <h2 class="section-heading">Recent PDF Dossiers</h2>
+      {% if analytics.recent_reports %}
+        <ul class="checklist">
+          {% for r in analytics.recent_reports %}
+            <li class="checklist-item">
+              <a href="{{ url_for('reports.download_report', report_id=r.id) }}"><strong>{{ r.title }}</strong></a>
+              <span class="caption">{{ r.created_at }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="btn btn-secondary btn-sm mt-small" href="{{ url_for('reports.history') }}">All Reports</a>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">No PDF dossiers generated yet.</p>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('reports.history') }}">Generate First Report</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

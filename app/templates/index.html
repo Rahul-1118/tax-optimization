@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}ArthaLedger &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="editorial-hero" aria-labelledby="hero-heading">
+  <div>
+    <span class="editorial-eyebrow">FY 2025–26 &middot; AY 2026–27 &middot; Finance Act 2025</span>
+    <h1 id="hero-heading" class="editorial-title">
+      Clarity for <em>every rupee</em> of your Indian income tax.
+    </h1>
+    <p class="editorial-lead">
+      A private, precision-engineered workspace for Indian taxpayers. Compare Old and New
+      Regimes u/s 115BAC using a deterministic Python Decimal engine, optimise eligible
+      deductions, model What-If scenarios, consult an optional local AI assistant, and export
+      audit-ready A4 PDF reports.
+    </p>
+    <div class="action-row">
+      {% if current_user.is_authenticated %}
+        <a class="btn btn-primary" href="{{ url_for('workspace.dashboard') }}">Open Executive Overview</a>
+        <a class="btn btn-secondary" href="{{ url_for('tax.calculator') }}">Launch Tax Calculator</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Start Planning Free</a>
+        <a class="btn btn-secondary" href="{{ url_for('auth.login') }}">Sign In to Workspace</a>
+      {% endif %}
+    </div>
+    <div class="trust-strip" aria-label="Platform highlights">
+      <span><strong>100% Decimal</strong> exact arithmetic</span>
+      <span><strong>Zero AI</strong> tax calculation risk</span>
+      <span><strong>No PAN / Aadhaar</strong> collected</span>
+    </div>
+  </div>
+
+  <aside class="dossier-card" aria-label="Illustrative FY 2025-26 statutory example">
+    <div class="dossier-head">
+      <span class="dossier-label">FY 2025–26 Statutory Illustration</span>
+      <span class="dossier-tag">Salaried &middot; Resident &lt;60</span>
+    </div>
+    <div class="dossier-summary">
+      <small>Gross Annual Salary (Example)</small>
+      <div class="dossier-amount">&#8377;12,75,000</div>
+    </div>
+    <div class="dossier-rows">
+      <div class="dossier-row">
+        <span>Standard Deduction (New Regime)</span>
+        <strong>&minus;&#8377;75,000</strong>
+      </div>
+      <div class="dossier-row">
+        <span>Net Taxable Income</span>
+        <strong>&#8377;12,00,000</strong>
+      </div>
+      <div class="dossier-row">
+        <span>Section 87A Rebate Applied</span>
+        <strong>&#8377;60,000</strong>
+      </div>
+    </div>
+    <div class="dossier-bar-group">
+      <div class="dossier-bar-item">
+        <small><span>Old Regime (no extra deductions)</span><span>&#8377;1,63,800</span></small>
+        <div class="dossier-track"><div class="dossier-fill-old" style="width: 100%"></div></div>
+      </div>
+      <div class="dossier-bar-item">
+        <small><span>New Regime u/s 115BAC(1A)</span><span>&#8377;0</span></small>
+        <div class="dossier-track"><div class="dossier-fill-new" style="width: 4%"></div></div>
+      </div>
+    </div>
+    <p class="dossier-footnote">
+      Illustrative statutory example under Finance Act, 2025 for a resident individual below 60
+      with salary income only and zero deductions under Old Regime. Not sample user account data.
+    </p>
+  </aside>
+</section>
+
+<section id="capabilities" class="editorial-section" aria-labelledby="cap-heading">
+  <div class="editorial-section-head">
+    <div>
+      <span class="editorial-eyebrow">Integrated Platform</span>
+      <h2 id="cap-heading" class="editorial-section-title">Six engines working as one ledger.</h2>
+    </div>
+    <span class="caption">Rules version: <code>FY2025-26-FA2025-v1.0</code></span>
+  </div>
+
+  <div class="feature-index">
+    <article class="feature-index-row">
+      <span class="feature-num">01</span>
+      <h3 class="feature-name">Deterministic Tax Engine</h3>
+      <p class="feature-desc">16-step Python Decimal computation covering Old &amp; New slabs, age rules (CBDT Circular 28/2016), 87A marginal relief, special-rate capital gains, surcharge caps, 4% cess, and Sections 288A/288B rounding.</p>
+      <span class="feature-pill">FY 2025–26</span>
+    </article>
+    <article class="feature-index-row">
+      <span class="feature-num">02</span>
+      <h3 class="feature-name">Multi-Head Income Ledger</h3>
+      <p class="feature-desc">Track 9 salary components separately from employer contributions, plus interest, dividends, pension, house property, business/freelance receipts, and capital gains per financial year.</p>
+      <span class="feature-pill">Numeric(14,2)</span>
+    </article>
+    <article class="feature-index-row">
+      <span class="feature-num">03</span>
+      <h3 class="feature-name">Deduction &amp; HRA Optimiser</h3>
+      <p class="feature-desc">Enforces statutory caps across 80CCE (80C/CCC/CCD1), 80CCD(1B/2), 80D, 80E, 80G, 80TTA/80TTB, 80U/80DD, 24(b), and Section 10(13A) HRA with SHA-256 duplicate-claim protection.</p>
+      <span class="feature-pill">Old &amp; New Aware</span>
+    </article>
+    <article class="feature-index-row">
+      <span class="feature-num">04</span>
+      <h3 class="feature-name">What-If &amp; Future Planning Lab</h3>
+      <p class="feature-desc">Simulate salary hikes, bonuses, and extra deductions side-by-side without mutating your saved taxpayer profile or calculation history.</p>
+      <span class="feature-pill">Non-Mutating</span>
+    </article>
+    <article class="feature-index-row">
+      <span class="feature-num">05</span>
+      <h3 class="feature-name">Local AI Tax Assistant</h3>
+      <p class="feature-desc">Optional Ollama-powered advisor grounded strictly in your verified Phase 4/5 tax numbers, with prompt-injection defense, voice mic/read-aloud, and curated offline fallback guidance.</p>
+      <span class="feature-pill">Privacy-First</span>
+    </article>
+    <article class="feature-index-row">
+      <span class="feature-num">06</span>
+      <h3 class="feature-name">Analytics &amp; PDF Dossiers</h3>
+      <p class="feature-desc">Interactive Chart.js distributions, multi-year trends, and downloadable ReportLab A4 tax dossiers stored securely outside public folders under UUID keys.</p>
+      <span class="feature-pill">ReportLab A4</span>
+    </article>
+  </div>
+</section>
+
+<section class="editorial-section" aria-labelledby="slabs-heading">
+  <div class="editorial-section-head">
+    <div>
+      <span class="editorial-eyebrow">At a Glance</span>
+      <h2 id="slabs-heading" class="editorial-section-title">New Tax Regime Slabs &mdash; FY 2025–26</h2>
+    </div>
+    <span class="caption">Section 115BAC(1A) &middot; Standard deduction &#8377;75,000 for salaried</span>
+  </div>
+
+  <div class="slab-ribbon" role="list" aria-label="New Tax Regime income slabs for FY 2025-26">
+    <div class="slab-cell is-zero" role="listitem"><span class="slab-rate">0%</span><span class="slab-range">Up to &#8377;4,00,000</span></div>
+    <div class="slab-cell" role="listitem"><span class="slab-rate">5%</span><span class="slab-range">&#8377;4L – &#8377;8L</span></div>
+    <div class="slab-cell" role="listitem"><span class="slab-rate">10%</span><span class="slab-range">&#8377;8L – &#8377;12L</span></div>
+    <div class="slab-cell" role="listitem"><span class="slab-rate">15%</span><span class="slab-range">&#8377;12L – &#8377;16L</span></div>
+    <div class="slab-cell" role="listitem"><span class="slab-rate">20%</span><span class="slab-range">&#8377;16L – &#8377;20L</span></div>
+    <div class="slab-cell" role="listitem"><span class="slab-rate">25%</span><span class="slab-range">&#8377;20L – &#8377;24L</span></div>
+    <div class="slab-cell is-top" role="listitem"><span class="slab-rate">30%</span><span class="slab-range">Above &#8377;24,00,000</span></div>
+  </div>
+</section>
+
+<section class="editorial-cta-band" aria-labelledby="cta-heading">
+  <div>
+    <h2 id="cta-heading">Ready to see which regime saves you more?</h2>
+    <p>Create an account in seconds — no PAN, Aadhaar, or bank details required. All data stays private to your account.</p>
+  </div>
+  <div class="action-row">
+    {% if current_user.is_authenticated %}
+      <a class="btn btn-primary nav-cta" href="{{ url_for('tax.comparison_view') }}">Compare Regimes</a>
+    {% else %}
+      <a class="btn btn-primary nav-cta" href="{{ url_for('auth.register') }}">Create Free Account</a>
+      <a class="btn btn-ghost" style="color:#fff; border:1px solid rgba(255,255,255,0.25);" href="{{ url_for('auth.login') }}">Sign In</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

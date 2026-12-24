@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_field %}
+
+{% block title %}Edit Deduction &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Edit &middot; {{ record.section }}</span>
+    <h1 class="page-title">Edit {{ record.display_title }}</h1>
+  </div>
+</section>
+
+<section class="panel-card">
+  <form method="post" action="{{ url_for('deductions.edit_deduction', deduction_id=record.id) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+      {{ render_field(form.financial_year) }}
+      {{ render_field(form.section) }}
+      {{ render_field(form.deduction_category) }}
+      {{ render_field(form.amount_paid, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      {{ render_field(form.payment_date, input_type="date") }}
+      {{ render_field(form.description) }}
+      {{ render_field(form.supporting_reference) }}
+    </div>
+
+    <fieldset class="fieldset-panel">
+      <legend class="fieldset-legend">Optional Section-Specific Eligibility Details</legend>
+      <div class="form-grid">
+        {{ render_field(form.insured_age_group) }}
+        {{ render_field(form.employer_sector) }}
+        {{ render_field(form.payment_mode) }}
+        {{ render_field(form.loan_start_date, input_type="date") }}
+      </div>
+      <div class="form-group">
+        <label class="checkbox-field" for="{{ form.disability_certified.id }}">
+          {{ form.disability_certified() }}
+          <span>{{ form.disability_certified.label.text }}</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="fieldset-panel">
+      <legend class="fieldset-legend">HRA Exemption Details (Section 10(13A) &mdash; Old Regime only)</legend>
+      <div class="form-grid">
+        {{ render_field(form.city_type) }}
+        {{ render_field(form.basic_plus_da, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+        {{ render_field(form.hra_received, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+        {{ render_field(form.rent_paid, input_type="number", extra_attrs={"step": "0.01", "min": "0"}) }}
+      </div>
+    </fieldset>
+
+    <div class="form-actions form-actions-split">
+      <a class="btn btn-secondary" href="{{ url_for('deductions.deduction_details', deduction_id=record.id) }}">Cancel</a>
+      {{ form.submit(class="btn btn-primary", data_loading_text="Updating...") }}
+    </div>
+  </form>
+</section>
+{% endblock %}

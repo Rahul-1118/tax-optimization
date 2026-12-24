@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Bad Request (400) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="error-state" aria-labelledby="error-heading">
+  <p class="error-code" aria-hidden="true">400</p>
+  <h1 id="error-heading" class="error-title">Bad Request</h1>
+  <p class="error-message">
+    The request could not be processed. Please verify the submitted information and try again.
+  </p>
+  <div class="action-row">
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Return Home</a>
+  </div>
+</section>
+{% endblock %}

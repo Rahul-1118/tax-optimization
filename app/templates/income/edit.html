@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_salary_form_fields, render_other_income_fields, render_house_property_fields, render_capital_gain_fields %}
+
+{% block title %}Edit {{ record_type_label }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Edit &middot; {{ record_type_label }}</span>
+    <h1 class="page-title">Edit {{ record.display_title }}</h1>
+  </div>
+</section>
+
+<section class="panel-card">
+  <form method="post" action="{{ url_for('income.edit_record', record_type=record_type, record_id=record.id) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    {% if record_type == 'salary' %}
+      {{ render_salary_form_fields(form) }}
+    {% elif record_type == 'other' %}
+      {{ render_other_income_fields(form) }}
+    {% elif record_type == 'house_property' %}
+      {{ render_house_property_fields(form) }}
+    {% elif record_type == 'capital_gains' %}
+      {{ render_capital_gain_fields(form) }}
+    {% endif %}
+
+    <div class="form-actions form-actions-split">
+      <a class="btn btn-secondary" href="{{ url_for('income.record_detail', record_type=record_type, record_id=record.id) }}">Cancel</a>
+      {{ form.submit(class="btn btn-primary", data_loading_text="Updating...") }}
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

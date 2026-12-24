@@ -1,0 +1,56 @@
+/*
+ * Dark Theme Semantic Palette — Midnight Obsidian & Bright Cobalt
+ * Activated via <html data-theme="dark">.
+ */
+
+:root[data-theme="dark"] {
+  --color-bg: #0b0d11;
+  --color-surface: #13161c;
+  --color-surface-elevated: #191d26;
+  --color-surface-muted: #1e232e;
+  --color-surface-accent: #16233b;
+
+  --color-border: #262c38;
+  --color-border-strong: #394152;
+
+  --color-text: #f1f3f5;
+  --color-text-secondary: #b6becb;
+  --color-text-muted: #98a2b3;
+  --color-text-subtle: #7f8999;
+  --color-text-inverse: #0b0d11;
+
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-accent-soft: #16233b;
+  --color-gold: #f59e0b;
+
+  --color-success-bg: #0f291a;
+  --color-success-border: #1e6036;
+  --color-success-text: #86efac;
+
+  --color-warning-bg: #2f2109;
+  --color-warning-border: #785012;
+  --color-warning-text: #fcd34d;
+
+  --color-error-bg: #321315;
+  --color-error-border: #7f292e;
+  --color-error-text: #fca5a5;
+
+  --color-info-bg: #12213d;
+  --color-info-border: #274c8a;
+  --color-info-text: #bfdbfe;
+
+  --chart-1: #e2e8f0;
+  --chart-2: #60a5fa;
+  --chart-3: #f59e0b;
+  --chart-4: #4ade80;
+  --chart-5: #94a3b8;
+  --chart-grid: #232936;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.38);
+}

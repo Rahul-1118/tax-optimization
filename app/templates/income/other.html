@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_income_subnav, render_fy_filter, render_other_income_fields, render_delete_form %}
+
+{% block title %}Other Income ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Other Income</h1>
+    <p class="page-lead">
+      Record interest, dividends, family pension, freelance/professional, business, agricultural,
+      or miscellaneous income separately so distinct tax treatments can be applied later.
+    </p>
+  </div>
+</section>
+
+{{ render_income_subnav('other', selected_fy) }}
+{{ render_fy_filter(financial_years, selected_fy, url_for('income.other')) }}
+
+<section class="panel-card">
+  <h2 class="section-heading">Add Other Income Entry</h2>
+  <form method="post" action="{{ url_for('income.other', fy=selected_fy) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    {{ render_other_income_fields(form) }}
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary", data_loading_text="Saving...") }}
+    </div>
+  </form>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Saved Other Income Entries ({{ selected_fy | fy_label }})</h2>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Source / Payer</th>
+            <th scope="col" class="num-col">Gross Amount (₹)</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td><span class="status-pill">{{ r.category_label }}</span></td>
+              <td>
+                <strong>{{ r.source_name }}</strong>
+                {% if r.description %}
+                  <div class="table-subtext">{{ r.description }}</div>
+                {% endif %}
+              </td>
+              <td class="num-col">{{ r.amount | inr }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('income.record_detail', record_type='other', record_id=r.id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('income.edit_record', record_type='other', record_id=r.id) }}">Edit</a>
+                  {{ render_delete_form('other', r.id) }}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No other income entries for {{ selected_fy | fy_label }}.</p>
+      <p class="empty-text">Add bank interest, dividends, pension, or freelance income above.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Settings &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Workspace Preferences</span>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-lead">Manage your account, appearance preferences, notifications, and security settings.</p>
+  </div>
+</section>
+
+<section class="split-panel">
+  <div class="panel-card">
+    <h2 class="section-heading">Account &amp; Security</h2>
+    <dl class="detail-grid">
+      <div><dt>Name</dt><dd>{{ current_user.full_name }}</dd></div>
+      <div><dt>Email</dt><dd>{{ current_user.email }}</dd></div>
+      <div><dt>Residential Status</dt><dd>{{ current_user.residential_status_label }}</dd></div>
+      <div><dt>Employment Type</dt><dd>{{ current_user.employment_type_label }}</dd></div>
+    </dl>
+    <div class="quick-links">
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.profile') }}">Edit Profile</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.change_password') }}">Change Password</a>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <h2 class="section-heading">Appearance &amp; Preferences</h2>
+    <div class="form-group">
+      <label class="form-label">Colour Theme</label>
+      <div class="action-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-theme-toggle>Toggle Light / Dark Theme</button>
+      </div>
+      <span class="form-hint">Saved locally in your browser using semantic design tokens.</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="pref-fy">Default Financial Year</label>
+      <select id="pref-fy" class="form-control" disabled>
+        <option selected>FY 2025–26 (AY 2026–27)</option>
+      </select>
+      <span class="form-hint">Active tax calculation rules are configured for FY 2025–26.</span>
+    </div>
+  </div>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Notifications &amp; Reminders</h2>
+  <div class="notice-box" role="note">
+    <p>
+      <strong>In-App Reminders Only:</strong> Automated outbound email or push notifications are
+      not configured in this environment. Use the <a href="{{ url_for('workspace.tax_calendar') }}">Tax Calendar</a>
+      to track statutory compliance deadlines.
+    </p>
+  </div>
+</section>
+{% endblock %}

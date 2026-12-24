@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ resource.title }} &mdash; Indian Tax Library{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill{% if resource.verification_status == 'verified_official' %} status-pill-success{% else %} status-pill-warn{% endif %}">
+      {{ resource.status_label }} &middot; {{ resource.category_label }}
+    </span>
+    <h1 class="page-title">{{ resource.title }}</h1>
+    <p class="page-lead">{{ resource.organisation }}</p>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-primary" href="{{ resource.source_url }}" target="_blank" rel="noopener noreferrer">Open Official Website &nearr;</a>
+    <form method="post" action="{{ url_for('library.bookmark_toggle', resource_id=resource.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">{{ "Remove Bookmark" if is_bookmarked else "Bookmark Resource" }}</button>
+    </form>
+    <a class="btn btn-ghost" href="{{ url_for('library.index') }}">&larr; Back to Library</a>
+  </div>
+</section>
+
+<section class="panel-card" style="margin-bottom:var(--space-5);">
+  <h2 class="section-heading">Overview</h2>
+  <p>{{ resource.description }}</p>
+  {% if resource.content_summary %}
+    <div class="notice-box" style="margin-top:var(--space-3);">
+      <p><strong>Key Summary (RAG Reference):</strong> {{ resource.content_summary }}</p>
+    </div>
+  {% endif %}
+
+  <dl class="detail-grid" style="margin-top:var(--space-5);">
+    <div><dt>Legal Framework</dt><dd>{{ resource.legal_framework }}</dd></div>
+    <div><dt>Applicable Year</dt><dd>{{ "All Years" if resource.applicable_fy == "all" else ("FY " ~ resource.applicable_fy) }}</dd></div>
+    <div><dt>Resource Type</dt><dd>{{ resource.resource_type }}</dd></div>
+    <div><dt>Tax Section</dt><dd>{{ resource.tax_section or "General" }}</dd></div>
+    {% if resource.reference_number %}<div><dt>Reference Number</dt><dd>{{ resource.reference_number }}</dd></div>{% endif %}
+    {% if resource.author_or_publisher %}<div><dt>Author / Publisher</dt><dd>{{ resource.author_or_publisher }}</dd></div>{% endif %}
+    {% if resource.availability %}<div><dt>Availability</dt><dd>{{ resource.availability }}</dd></div>{% endif %}
+    {% if resource.document_format %}<div><dt>Format</dt><dd>{{ resource.document_format }}</dd></div>{% endif %}
+    {% if resource.effective_date %}<div><dt>Effective Date</dt><dd>{{ resource.effective_date.strftime("%d %b %Y") }}</dd></div>{% endif %}
+    {% if resource.publication_date %}<div><dt>Publication Date</dt><dd>{{ resource.publication_date.strftime("%d %b %Y") }}</dd></div>{% endif %}
+    <div><dt>Content Version</dt><dd>v{{ resource.content_version }}</dd></div>
+    <div><dt>Last Verified</dt><dd>{{ resource.last_checked_at.strftime("%d %b %Y") if resource.last_checked_at else "Pending Review" }}</dd></div>
+  </dl>
+</section>
+
+{% if related %}
+  <section class="panel-card">
+    <h2 class="section-heading">Related Resources</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-2);">
+      {% for rel in related %}
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('library.detail', resource_id=rel.id) }}">{{ rel.title }}</a>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

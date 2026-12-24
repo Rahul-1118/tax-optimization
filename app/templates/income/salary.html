@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_income_subnav, render_fy_filter, render_salary_form_fields, render_delete_form %}
+
+{% block title %}Salary Income ({{ selected_fy | fy_label }}) &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ selected_fy | fy_label }} &middot; {{ selected_fy | ay_label }}</span>
+    <h1 class="page-title">Salary Income</h1>
+    <p class="page-lead">
+      Enter gross salary components separately from employer contributions. Exemptions (such as HRA
+      or standard deduction) will be computed in Phase 4.
+    </p>
+  </div>
+</section>
+
+{{ render_income_subnav('salary', selected_fy) }}
+{{ render_fy_filter(financial_years, selected_fy, url_for('income.salary')) }}
+
+<section class="panel-card">
+  <h2 class="section-heading">Add Salary Record</h2>
+  <form method="post" action="{{ url_for('income.salary', fy=selected_fy) }}" novalidate data-loading-form>
+    {{ form.hidden_tag() }}
+    {{ render_salary_form_fields(form) }}
+    <div class="form-actions">
+      {{ form.submit(class="btn btn-primary", data_loading_text="Saving...") }}
+    </div>
+  </form>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Saved Salary Records ({{ selected_fy | fy_label }})</h2>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Employer / Title</th>
+            <th scope="col">Frequency</th>
+            <th scope="col" class="num-col">Gross Salary (₹)</th>
+            <th scope="col" class="num-col">Employer Contrib. (₹)</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td>
+                <strong>{{ r.display_title }}</strong>
+                {% if r.employment_start_date or r.employment_end_date %}
+                  <div class="table-subtext">
+                    {{ r.employment_start_date.strftime("%d %b %Y") if r.employment_start_date else "—" }}
+                    to
+                    {{ r.employment_end_date.strftime("%d %b %Y") if r.employment_end_date else "Present" }}
+                  </div>
+                {% endif %}
+              </td>
+              <td>{{ r.frequency_label }}</td>
+              <td class="num-col">{{ r.gross_salary | inr }}</td>
+              <td class="num-col">{{ r.employer_contributions | inr }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('income.record_detail', record_type='salary', record_id=r.id) }}">View</a>
+                  <a class="btn btn-secondary btn-sm" href="{{ url_for('income.edit_record', record_type='salary', record_id=r.id) }}">Edit</a>
+                  {{ render_delete_form('salary', r.id) }}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No salary records for {{ selected_fy | fy_label }}.</p>
+      <p class="empty-text">Use the form above to record your gross salary components.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

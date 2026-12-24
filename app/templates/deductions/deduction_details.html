@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Deduction Details &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ record.section }} &middot; {{ record.financial_year | fy_label }} ({{ record.financial_year | ay_label }})</span>
+    <h1 class="page-title">{{ record.display_title }}</h1>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-secondary" href="{{ url_for('deductions.edit_deduction', deduction_id=record.id) }}">Edit</a>
+    <form method="post" action="{{ url_for('deductions.delete_deduction_route', deduction_id=record.id) }}" class="inline-form" data-confirm-delete="Delete this deduction record?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger-ghost">Delete</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel-card">
+  <dl class="detail-grid">
+    <div><dt>Section</dt><dd>{{ record.section_label }}</dd></div>
+    <div><dt>Category</dt><dd>{{ record.category_label }}</dd></div>
+    <div><dt>Amount Paid / Invested</dt><dd>{{ record.amount_paid | inr }}</dd></div>
+    <div><dt>Server-Verified Eligible Amount</dt><dd><strong>{{ record.eligible_amount | inr }}</strong></dd></div>
+    <div><dt>Payment Date</dt><dd>{{ record.payment_date.strftime("%d %b %Y") if record.payment_date else "—" }}</dd></div>
+    <div><dt>Supporting Reference</dt><dd>{{ record.supporting_reference or "—" }}</dd></div>
+    {% if record.description %}
+      <div class="detail-span-full"><dt>Description</dt><dd>{{ record.description }}</dd></div>
+    {% endif %}
+  </dl>
+  <p class="form-hint mt-small">
+    Note: Final deduction applied in your tax return also accounts for combined statutory limits
+    (e.g. ₹1,50,000 under Section 80CCE and ₹5,000 preventive health check-up sub-limit under Section 80D).
+  </p>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('deductions.overview', fy=record.financial_year) }}">&larr; Back to Deductions</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

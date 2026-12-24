@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Generated PDF Reports &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">Secure Storage</span>
+    <h1 class="page-title">Tax Report History</h1>
+    <p class="page-lead">
+      Generate and download PDF tax reports stored securely for your account. Reports are accessible
+      only to you and deleting a report never removes your source income or deduction records.
+    </p>
+  </div>
+</section>
+
+<nav class="subnav" aria-label="Reports sections">
+  <a class="subnav-link" href="{{ url_for('reports.analytics_dashboard') }}">Analytics Dashboard</a>
+  <a class="subnav-link is-active" href="{{ url_for('reports.history') }}" aria-current="page">Report History</a>
+</nav>
+
+<section class="panel-card">
+  <h2 class="section-heading">Generate New PDF Report</h2>
+  <form method="post" action="{{ url_for('reports.generate_report') }}" class="filter-bar" data-loading-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="filter-group">
+      <label for="gen-fy" class="form-label">Financial Year</label>
+      <select id="gen-fy" name="fy" class="form-control filter-select">
+        {% for fy in financial_years %}
+          <option value="{{ fy.code }}"{% if fy.code == default_fy %} selected{% endif %}>{{ fy.fy_label }} ({{ fy.ay_label }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="gen-title" class="form-label">Report Title (optional)</label>
+      <input id="gen-title" name="title" type="text" maxlength="160" class="form-control" placeholder="e.g. FY 2025-26 Year-End Summary">
+    </div>
+    <button type="submit" class="btn btn-primary filter-submit" data-loading-text="Generating...">Generate PDF</button>
+  </form>
+</section>
+
+<section class="panel-card mt-section">
+  <h2 class="section-heading">Saved Reports</h2>
+  {% if reports %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Report Title</th>
+            <th scope="col">FY / AY</th>
+            <th scope="col">Generated</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td>
+                <strong>{{ r.title }}</strong>
+                <div class="table-subtext">{{ (r.file_size_bytes / 1024) | round(1) }} KB &middot; {{ r.rules_version }}</div>
+              </td>
+              <td>{{ r.financial_year | fy_label }}<div class="table-subtext">{{ r.financial_year | ay_label }}</div></td>
+              <td>{{ r.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+              <td><span class="status-pill">{{ r.status | upper }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-primary btn-sm" href="{{ url_for('reports.download_report', report_id=r.id) }}">Download PDF</a>
+                  <form method="post" action="{{ url_for('reports.delete_report', report_id=r.id) }}" class="inline-form" data-confirm-delete="Delete this generated PDF report? Your income and deduction records will not be affected.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-ghost">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No PDF reports generated yet.</p>
+      <p class="empty-text">Use the form above to generate your first multi-page tax planning report.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "income/_macros.html" import render_delete_form %}
+
+{% block title %}{{ record_type_label }} Details &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <span class="status-pill">{{ record_type_label }} &middot; {{ record.financial_year | fy_label }} ({{ record.financial_year | ay_label }})</span>
+    <h1 class="page-title">{{ record.display_title }}</h1>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-secondary" href="{{ url_for('income.edit_record', record_type=record_type, record_id=record.id) }}">Edit Record</a>
+    {{ render_delete_form(record_type, record.id, "Delete Record") }}
+  </div>
+</section>
+
+<section class="panel-card">
+  {% if record_type == 'salary' %}
+    <dl class="detail-grid">
+      <div><dt>Employer Name</dt><dd>{{ record.employer_name or "—" }}</dd></div>
+      <div><dt>Salary Frequency</dt><dd>{{ record.frequency_label }}</dd></div>
+      <div><dt>Start Date</dt><dd>{{ record.employment_start_date.strftime("%d %b %Y") if record.employment_start_date else "—" }}</dd></div>
+      <div><dt>End Date</dt><dd>{{ record.employment_end_date.strftime("%d %b %Y") if record.employment_end_date else "—" }}</dd></div>
+      <div><dt>Basic Salary</dt><dd>{{ record.basic_salary | inr }}</dd></div>
+      <div><dt>Dearness Allowance</dt><dd>{{ record.dearness_allowance | inr }}</dd></div>
+      <div><dt>HRA</dt><dd>{{ record.hra | inr }}</dd></div>
+      <div><dt>Special Allowance</dt><dd>{{ record.special_allowance | inr }}</dd></div>
+      <div><dt>Other Allowances</dt><dd>{{ record.other_allowances | inr }}</dd></div>
+      <div><dt>Bonus</dt><dd>{{ record.bonus | inr }}</dd></div>
+      <div><dt>Commission</dt><dd>{{ record.commission | inr }}</dd></div>
+      <div><dt>Perquisites</dt><dd>{{ record.perquisites | inr }}</dd></div>
+      <div><dt>Other Salary Components</dt><dd>{{ record.other_salary_components | inr }}</dd></div>
+      <div><dt>Gross Salary (excl. employer contrib.)</dt><dd><strong>{{ record.gross_salary | inr }}</strong></dd></div>
+      <div><dt>Employer Contributions (separate)</dt><dd>{{ record.employer_contributions | inr }}</dd></div>
+      <div><dt>Combined Entered Package</dt><dd>{{ record.total_with_employer_contributions | inr }}</dd></div>
+      {% if record.notes %}
+        <div class="detail-span-full"><dt>Notes</dt><dd>{{ record.notes }}</dd></div>
+      {% endif %}
+    </dl>
+  {% elif record_type == 'other' %}
+    <dl class="detail-grid">
+      <div><dt>Category</dt><dd>{{ record.category_label }}</dd></div>
+      <div><dt>Source / Payer</dt><dd>{{ record.source_name }}</dd></div>
+      <div><dt>Gross Entered Amount</dt><dd><strong>{{ record.amount | inr }}</strong></dd></div>
+      {% if record.description %}
+        <div class="detail-span-full"><dt>Description</dt><dd>{{ record.description }}</dd></div>
+      {% endif %}
+    </dl>
+  {% elif record_type == 'house_property' %}
+    <dl class="detail-grid">
+      <div><dt>Property Description</dt><dd>{{ record.property_description }}</dd></div>
+      <div><dt>Property Type</dt><dd>{{ record.property_type_label }}</dd></div>
+      <div><dt>Property Usage</dt><dd>{{ record.property_usage_label }}</dd></div>
+      <div><dt>Ownership Share</dt><dd>{{ record.ownership_share }}%</dd></div>
+      <div><dt>Gross Annual Rent</dt><dd>{{ record.gross_annual_rent | inr }}</dd></div>
+      <div><dt>Your Gross Rent Share</dt><dd><strong>{{ record.gross_rent_share | inr }}</strong></dd></div>
+      <div><dt>Municipal Taxes Paid</dt><dd>{{ record.municipal_taxes_paid | inr }}</dd></div>
+      <div><dt>Interest on Home Loan</dt><dd>{{ record.home_loan_interest | inr }}</dd></div>
+    </dl>
+    <p class="form-hint mt-small">Note: These are gross entered property values, not final taxable house-property income.</p>
+  {% elif record_type == 'capital_gains' %}
+    <dl class="detail-grid">
+      <div><dt>Asset Description</dt><dd>{{ record.asset_description }}</dd></div>
+      <div><dt>Asset Category</dt><dd>{{ record.asset_category_label }}</dd></div>
+      <div><dt>Entered Classification</dt><dd>{{ record.gain_type_label }}</dd></div>
+      <div><dt>Holding Period (days)</dt><dd>{{ record.holding_period_days }} days</dd></div>
+      <div><dt>Purchase Date</dt><dd>{{ record.purchase_date.strftime("%d %b %Y") }}</dd></div>
+      <div><dt>Sale Date</dt><dd>{{ record.sale_date.strftime("%d %b %Y") }}</dd></div>
+      <div><dt>Purchase Value</dt><dd>{{ record.purchase_value | inr }}</dd></div>
+      <div><dt>Sale Value</dt><dd>{{ record.sale_value | inr }}</dd></div>
+      <div><dt>Eligible Transfer Expenses</dt><dd>{{ record.eligible_expenses | inr }}</dd></div>
+      <div><dt>Raw Gain / Loss (before tax rules)</dt><dd><strong>{{ record.raw_gain_loss | inr }}</strong></dd></div>
+      {% if record.acquisition_info %}
+        <div class="detail-span-full"><dt>Acquisition Info</dt><dd>{{ record.acquisition_info }}</dd></div>
+      {% endif %}
+    </dl>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('income.overview', fy=record.financial_year) }}">&larr; Back to Income Overview</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{{ url_for('static', filename='js/income.js') }}" defer></script>
+{% endblock %}
